@@ -121,6 +121,11 @@ export interface DashboardData {
     collection_rate: number;
     notifications_sent: number;
     active_clients: number;
+    total_billed_services: number;
+    total_credit_applied: number;
+    total_direct_paid: number;
+    email_notifications: number;
+    whatsapp_notifications: number;
   };
   aging_chart: Array<{ bucket: string; amount: number; color: string }>;
   client_summary: Array<{
@@ -133,6 +138,11 @@ export interface DashboardData {
     low_balance_threshold: number;
     credit_limit: number;
     below_threshold: boolean;
+    total_billed: number;
+    total_collected: number;
+    credit_applied: number;
+    credit_utilization_pct: number;
+    collection_pct: number;
   }>;
 }
 

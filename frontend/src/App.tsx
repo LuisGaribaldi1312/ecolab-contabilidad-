@@ -3,6 +3,7 @@ import {
   LayoutGrid,
   Users,
   FileText,
+  BarChart3,
   Settings,
   Plus,
   X,
@@ -18,13 +19,14 @@ import {
   IntegrationConfig,
 } from './api';
 import { HomeWorkspace } from './components/HomeWorkspace';
+import { PerformanceChartsView } from './components/PerformanceChartsView';
 import { Clients360Workspace } from './components/Clients360Workspace';
 import { FiscalAndCommsWorkspace } from './components/FiscalAndCommsWorkspace';
 import { SettingsView } from './components/SettingsView';
 import { QuickServiceModal, QuickInvoiceModal } from './components/QuickModals';
 
 export function App() {
-  const [tab, setTab] = useState<'home' | 'clients' | 'fiscal'>('home');
+  const [tab, setTab] = useState<'home' | 'charts' | 'clients' | 'fiscal'>('home');
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [quickServiceClientId, setQuickServiceClientId] = useState<number | null | undefined>(undefined);
@@ -69,33 +71,26 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Clean Top Navigation */}
+      {/* Unbranded Clean Top Navigation */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          {/* Neutral Brand Placeholder (pending final branding) */}
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold text-white">
-              EC
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
+              <LayoutGrid className="h-4 w-4" />
             </div>
-            <div>
-              <span className="block text-sm font-bold tracking-tight text-slate-900">
-                Ecolab · Gestión Contable
-              </span>
-              <span className="block text-[11px] text-slate-400">
-                Identidad visual pendiente
-              </span>
-            </div>
+            <span className="text-sm font-bold tracking-tight text-slate-900">
+              Gestión Contable &amp; SAT
+            </span>
           </div>
 
-          {/* 3 Simple Main Workspaces */}
-          <nav className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
+          <nav className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
             <button
               onClick={() => setTab('home')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 tab === 'home' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <LayoutGrid className="h-3.5 w-3.5" /> Inicio
+              Inicio
               {openAlertsCount > 0 && (
                 <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] text-white">
                   {openAlertsCount}
@@ -103,8 +98,16 @@ export function App() {
               )}
             </button>
             <button
+              onClick={() => setTab('charts')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                tab === 'charts' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <BarChart3 className="h-3.5 w-3.5" /> Rendimientos
+            </button>
+            <button
               onClick={() => setTab('clients')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 tab === 'clients' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -112,7 +115,7 @@ export function App() {
             </button>
             <button
               onClick={() => setTab('fiscal')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 tab === 'fiscal' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -120,7 +123,6 @@ export function App() {
             </button>
           </nav>
 
-          {/* Right Global Actions */}
           <div className="flex items-center gap-2">
             <button
               onClick={() => setQuickServiceClientId(null)}
@@ -139,7 +141,6 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Workspace */}
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {tab === 'home' && (
           <HomeWorkspace
@@ -154,6 +155,8 @@ export function App() {
             onRefresh={loadAll}
           />
         )}
+
+        {tab === 'charts' && <PerformanceChartsView data={dashboard} />}
 
         {tab === 'clients' && (
           <Clients360Workspace
@@ -179,7 +182,6 @@ export function App() {
         )}
       </main>
 
-      {/* Quick Action Modals */}
       {quickServiceClientId !== undefined && (
         <QuickServiceModal
           clients={clients}
@@ -199,7 +201,6 @@ export function App() {
         />
       )}
 
-      {/* Settings Drawer/Modal */}
       {showSettings && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
           <div className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-slate-50 p-6 shadow-2xl">
