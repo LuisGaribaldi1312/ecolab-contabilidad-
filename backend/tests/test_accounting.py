@@ -1,0 +1,120 @@
+from datetime import date, timedelta
+from decimal import Decimal
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app.database import Base
+from app.models import Client, AlertEvent, NotificationLog
+from app.services.accounting import (
+    register_service_charge,
+    top_up_credit_balance,
+    record_payment,
+    evaluate_overdue_alerts,
+)
+from app.services.sat_cfdi import issue_cfdi_invoice, cancel_cfdi_invoice
+
+
+@pytest.fixture
+def db():
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=engine)
+    TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    session = TestingSession()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+def _make_client(db, credit_balance=Decimal("10000.00"), threshold=Decimal("5000.00"), credit_days=30):
+    c = Client(
+        code="CLI-TEST",
+        business_name="EMPRESA PRUEBA S.A. DE C.V.",
+        commercial_name="Empresa Prueba",
+        rfc="EPR010101AAA",
+        tax_regime="601",
+        cfdi_use="G03",
+        postal_code="06600",
+        email="test@empresa.mx",
+        whatsapp_phone="+525500001111",
+        credit_limit=Decimal("50000.00"),
+        credit_days=credit_days,
+        credit_balance=credit_balance,
+        low_balance_threshold=threshold,
+        receivable_balance=Decimal("0.00"),
+    )
+    db.add(c)
+    db.commit()
+    db.refresh(c)
+    return c
+
+
+def test_auto_deduct_credit_and_low_balance_alert(db):
+    client = _make_client(db, credit_balance=Decimal("10000.00"), threshold=Decimal("5000.00"))
+    # Subtotal 6000 + 16% IVA (960) = 6960.00
+    srv = register_service_charge(
+        db,
+        client,
+        "Fumigación",
+        "Servicio mensual",
+        Decimal("6000.00"),
+    )
+    db.refresh(client)
+
+    assert srv.total_amount == Decimal("6960.00")
+    assert srv.credit_applied == Decimal("6960.00")
+    assert srv.balance_due == Decimal("0.00")
+    assert srv.status == "paid"
+    # Remaining credit: 10000 - 6960 = 3040.00 (< 5000 threshold!)
+    assert client.credit_balance == Decimal("3040.00")
+    assert client.receivable_balance == Decimal("0.00")
+
+    alerts = db.query(AlertEvent).filter(AlertEvent.alert_type == "low_credit_balance").all()
+    assert len(alerts) == 1
+    logs = db.query(NotificationLog).all()
+    assert {l.channel for l in logs} == {"email", "whatsapp"}
+
+    # Top up resolves alert
+    top_up_credit_balance(db, client, Decimal("3000.00"), "REC-1", "Recarga")
+    db.refresh(client)
+    assert client.credit_balance == Decimal("6040.00")
+    assert db.query(AlertEvent).filter(AlertEvent.status == "resolved").count() == 1
+
+
+def test_overdue_15_30_45_days_and_payment(db):
+    c1 = _make_client(db, credit_balance=Decimal("0.00"), credit_days=15)
+    # 65 days ago with 15 days credit => 50 days overdue (>= 45 bucket)
+    register_service_charge(
+        db,
+        c1,
+        "Desratización",
+        "Nave industrial",
+        Decimal("10000.00"),
+        service_date=date.today() - timedelta(days=65),
+    )
+    alerts = evaluate_overdue_alerts(db, auto_notify=True)
+    assert len(alerts) == 1
+    assert alerts[0].alert_type == "overdue_45"
+    assert alerts[0].severity == "critical"
+
+    # Full payment resolves overdue
+    record_payment(db, c1, Decimal("11600.00"), "PAG-1", "Pago total")
+    db.refresh(c1)
+    assert c1.receivable_balance == Decimal("0.00")
+    assert db.query(AlertEvent).filter(AlertEvent.status == "resolved").count() == 1
+
+
+def test_cfdi_40_issue_and_cancel(db):
+    client = _make_client(db, credit_balance=Decimal("0.00"))
+    srv = register_service_charge(db, client, "Sanitización", "Área médica", Decimal("5000.00"))
+    inv = issue_cfdi_invoice(db, client, [srv], "03", "PUE", "G03")
+    assert inv.status == "timbrada"
+    assert inv.total == Decimal("5800.00")
+    assert "cfdi:Comprobante" in inv.xml_content
+    assert inv.uuid_sat in inv.xml_content
+
+    cancelled = cancel_cfdi_invoice(db, inv, "02")
+    assert cancelled.status == "cancelada"
+    db.refresh(srv)
+    assert srv.invoiced is False

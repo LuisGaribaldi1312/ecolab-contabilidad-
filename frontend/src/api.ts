@@ -1,0 +1,197 @@
+export interface Client {
+  id: number;
+  code: string;
+  business_name: string;
+  commercial_name: string;
+  rfc: string;
+  tax_regime: string;
+  cfdi_use: string;
+  postal_code: string;
+  email: string;
+  whatsapp_phone: string;
+  credit_limit: number;
+  credit_days: number;
+  credit_balance: number;
+  low_balance_threshold: number;
+  receivable_balance: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface ServiceCharge {
+  id: number;
+  folio: string;
+  client_id: number;
+  service_type: string;
+  description: string;
+  service_date: string;
+  due_date: string;
+  subtotal: number;
+  tax_amount: number;
+  total_amount: number;
+  credit_applied: number;
+  amount_paid: number;
+  balance_due: number;
+  status: string;
+  invoiced: boolean;
+  invoice_id: number | null;
+  created_at: string;
+}
+
+export interface LedgerEntry {
+  id: number;
+  client_id: number;
+  entry_type: string;
+  reference: string;
+  description: string;
+  debit: number;
+  credit: number;
+  credit_balance_delta: number;
+  running_receivable: number;
+  running_credit_balance: number;
+  created_at: string;
+}
+
+export interface InvoiceCFDI {
+  id: number;
+  serie: string;
+  folio: string;
+  uuid_sat: string;
+  client_id: number;
+  status: string;
+  payment_form: string;
+  payment_method: string;
+  cfdi_use: string;
+  currency: string;
+  subtotal: number;
+  tax_amount: number;
+  total: number;
+  pac_provider: string;
+  cancel_reason: string | null;
+  issued_at: string;
+  cancelled_at: string | null;
+}
+
+export interface AlertEvent {
+  id: number;
+  client_id: number;
+  alert_type: string;
+  severity: string;
+  title: string;
+  message: string;
+  amount_involved: number;
+  days_overdue: number;
+  status: string;
+  notified_email: boolean;
+  notified_whatsapp: boolean;
+  created_at: string;
+  resolved_at: string | null;
+}
+
+export interface NotificationLog {
+  id: number;
+  client_id: number;
+  channel: string;
+  notification_type: string;
+  recipient: string;
+  subject: string | null;
+  body: string;
+  status: string;
+  provider_response: string | null;
+  created_at: string;
+}
+
+export interface IntegrationConfig {
+  key: string;
+  category: string;
+  config: Record<string, unknown>;
+  is_sandbox: boolean;
+  is_enabled: boolean;
+  updated_at: string;
+}
+
+export interface DashboardData {
+  kpis: {
+    total_receivable: number;
+    total_overdue: number;
+    total_credit_balance: number;
+    total_invoiced_mxn: number;
+    invoices_count: number;
+    active_alerts_count: number;
+    collection_rate: number;
+    notifications_sent: number;
+    active_clients: number;
+  };
+  aging_chart: Array<{ bucket: string; amount: number; color: string }>;
+  client_summary: Array<{
+    id: number;
+    code: string;
+    commercial_name: string;
+    rfc: string;
+    receivable_balance: number;
+    credit_balance: number;
+    low_balance_threshold: number;
+    credit_limit: number;
+    below_threshold: boolean;
+  }>;
+}
+
+async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', ...(options?.headers || {}) },
+    ...options,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Error de servidor');
+  }
+  return res.json();
+}
+
+export const api = {
+  getDashboard: () => request<DashboardData>('/api/dashboard'),
+  getClients: () => request<Client[]>('/api/clients'),
+  createClient: (data: Record<string, unknown>) =>
+    request<Client>('/api/clients', { method: 'POST', body: JSON.stringify(data) }),
+  updateClient: (id: number, data: Record<string, unknown>) =>
+    request<Client>(`/api/clients/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  topUpCredit: (id: number, data: { amount: number; reference: string; description: string }) =>
+    request<Client>(`/api/clients/${id}/credit-topup`, { method: 'POST', body: JSON.stringify(data) }),
+  recordPayment: (id: number, data: { amount: number; reference: string; description: string }) =>
+    request<Client>(`/api/clients/${id}/payments`, { method: 'POST', body: JSON.stringify(data) }),
+  getClientLedger: (id: number) => request<LedgerEntry[]>(`/api/clients/${id}/ledger`),
+
+  getServices: () => request<ServiceCharge[]>('/api/services'),
+  createService: (data: Record<string, unknown>) =>
+    request<ServiceCharge>('/api/services', { method: 'POST', body: JSON.stringify(data) }),
+
+  getInvoices: () => request<InvoiceCFDI[]>('/api/invoices'),
+  createInvoice: (data: Record<string, unknown>) =>
+    request<InvoiceCFDI>('/api/invoices', { method: 'POST', body: JSON.stringify(data) }),
+  cancelInvoice: (id: number, reason: string) =>
+    request<InvoiceCFDI>(`/api/invoices/${id}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+
+  getAlerts: () => request<AlertEvent[]>('/api/alerts'),
+  evaluateAlerts: (autoNotify = false) =>
+    request<{ evaluated: number }>(`/api/alerts/evaluate?auto_notify=${autoNotify}`, { method: 'POST' }),
+  notifyAlert: (id: number) => request<AlertEvent>(`/api/alerts/${id}/notify`, { method: 'POST' }),
+  resolveAlert: (id: number) => request<AlertEvent>(`/api/alerts/${id}/resolve`, { method: 'POST' }),
+  getNotifications: () => request<NotificationLog[]>('/api/alerts/notifications'),
+  runWeeklyStatements: () =>
+    request<{ clients_notified: number; messages_dispatched: number }>('/api/alerts/weekly-statements/run', {
+      method: 'POST',
+    }),
+
+  getIntegrations: () => request<IntegrationConfig[]>('/api/settings/integrations'),
+  updateIntegration: (key: string, data: Record<string, unknown>) =>
+    request<IntegrationConfig>(`/api/settings/integrations/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+};
+
+export const mxn = (val: number) =>
+  new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(val);
