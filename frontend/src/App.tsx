@@ -6,8 +6,8 @@ import {
   FileCheck2,
   BellRing,
   Settings,
-  Shield,
 } from 'lucide-react';
+import { EcolabSapLogo } from './components/EcolabSapLogo';
 import {
   api,
   DashboardData,
@@ -77,14 +77,8 @@ export function App() {
     <div className="flex min-h-screen bg-slate-50">
       {/* Sidebar */}
       <aside className="flex w-64 flex-col border-r border-slate-200 bg-slate-900 text-slate-100">
-        <div className="flex items-center gap-3 border-b border-slate-800 px-5 py-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 font-bold text-white">
-            <Shield className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold tracking-tight text-white">ECOLAB</h1>
-            <p className="text-[11px] text-slate-400">Contabilidad &amp; SAT México</p>
-          </div>
+        <div className="flex items-center border-b border-slate-800 px-4 py-4">
+          <EcolabSapLogo className="h-11 w-auto" />
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
