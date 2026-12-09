@@ -64,39 +64,41 @@ export const HomeWorkspace: React.FC<Props> = ({
 
   return (
     <div className="space-y-6">
-      {/* Quick Actions Strip - SAP ERP Unified Process */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      {/* Hero Gradient Strip - Modern Celeste / Navy / Black Accent */}
+      <div className="erp-gradient-hero rounded-2xl border-2 border-slate-950 p-5 text-white shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">Sistema ERP Contable en Tiempo Real</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="text-xl font-bold tracking-tight text-white">
+              Sistema ERP Contable en Tiempo Real
+            </h2>
+            <p className="mt-0.5 text-xs text-sky-100">
               Fuente única de verdad: centraliza clientes, compensación de saldos, facturación SAT CFDI 4.0 y cobranza sin duplicidades.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <button
               onClick={onOpenNewService}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-950 bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-xs transition hover:bg-sky-300"
             >
               <Plus className="h-4 w-4" /> Registrar Servicio
             </button>
             <button
               onClick={onOpenNewInvoice}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950/80 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-950"
             >
-              <FileCheck2 className="h-4 w-4 text-indigo-600" /> Facturar SAT
+              <FileCheck2 className="h-4 w-4 text-sky-400" /> Facturar SAT
             </button>
             <button
               onClick={handleWeekly}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 disabled:opacity-50"
             >
-              <Send className="h-3.5 w-3.5" /> Enviar Saldos Semanales
+              <Send className="h-3.5 w-3.5 text-sky-300" /> Enviar Saldos Semanales
             </button>
             <button
               onClick={handleEvaluate}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-black/25 px-3.5 py-2 text-xs font-medium text-sky-100 transition hover:bg-black/40 disabled:opacity-50"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Revisar 15/30/45d
             </button>
@@ -104,22 +106,22 @@ export const HomeWorkspace: React.FC<Props> = ({
         </div>
 
         {/* End-to-End ERP Flow */}
-        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 text-[11px] sm:grid-cols-4">
-          <div className="rounded-xl bg-slate-50 px-3 py-2">
-            <span className="font-bold text-slate-800">1. Maestro de Clientes</span>
-            <p className="text-slate-500">RFC, crédito, límites y saldos</p>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-white/20 pt-4 text-[11px] sm:grid-cols-4">
+          <div className="rounded-xl border border-black/30 bg-slate-950/45 px-3 py-2 backdrop-blur-xs">
+            <span className="font-bold text-sky-300">1. Maestro de Clientes</span>
+            <p className="text-sky-100/80">RFC, crédito, límites y saldos</p>
           </div>
-          <div className="rounded-xl bg-slate-50 px-3 py-2">
-            <span className="font-bold text-slate-800">2. Operaciones y Saldos</span>
-            <p className="text-slate-500">Descuento automático a favor</p>
+          <div className="rounded-xl border border-black/30 bg-slate-950/45 px-3 py-2 backdrop-blur-xs">
+            <span className="font-bold text-sky-300">2. Operaciones y Saldos</span>
+            <p className="text-sky-100/80">Descuento automático a favor</p>
           </div>
-          <div className="rounded-xl bg-slate-50 px-3 py-2">
-            <span className="font-bold text-slate-800">3. Timbrado SAT CFDI 4.0</span>
-            <p className="text-slate-500">XML fiscal y libro mayor</p>
+          <div className="rounded-xl border border-black/30 bg-slate-950/45 px-3 py-2 backdrop-blur-xs">
+            <span className="font-bold text-sky-300">3. Timbrado SAT CFDI 4.0</span>
+            <p className="text-sky-100/80">XML fiscal y libro mayor</p>
           </div>
-          <div className="rounded-xl bg-slate-50 px-3 py-2">
-            <span className="font-bold text-slate-800">4. Cobranza y Analítica</span>
-            <p className="text-slate-500">Alertas 15/30/45d y envíos</p>
+          <div className="rounded-xl border border-black/30 bg-slate-950/45 px-3 py-2 backdrop-blur-xs">
+            <span className="font-bold text-sky-300">4. Cobranza y Analítica</span>
+            <p className="text-sky-100/80">Alertas 15/30/45d y envíos</p>
           </div>
         </div>
       </div>
@@ -130,31 +132,31 @@ export const HomeWorkspace: React.FC<Props> = ({
         </div>
       )}
 
-      {/* 4 Clean KPI Cards */}
+      {/* 4 Clean KPI Cards with Navy/Celeste/Black Top Accents */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <span className="text-xs font-medium text-slate-500">Por Cobrar</span>
-          <p className="mt-1.5 text-2xl font-bold text-slate-900">{mxn(kpis.total_receivable)}</p>
-          <span className="mt-1 block text-xs text-slate-400">
+        <div className="erp-card rounded-2xl border-t-4 border-t-sky-500 p-5">
+          <span className="text-xs font-semibold text-slate-500">Por Cobrar</span>
+          <p className="mt-1.5 text-2xl font-bold text-slate-950">{mxn(kpis.total_receivable)}</p>
+          <span className="mt-1 block text-xs text-sky-700">
             Recuperación: {kpis.collection_rate}%
           </span>
         </div>
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-5">
-          <span className="text-xs font-medium text-rose-700">Vencido (15 / 30 / 45+d)</span>
+        <div className="erp-card rounded-2xl border-t-4 border-t-slate-950 p-5">
+          <span className="text-xs font-semibold text-rose-700">Vencido (15 / 30 / 45+d)</span>
           <p className="mt-1.5 text-2xl font-bold text-rose-700">{mxn(kpis.total_overdue)}</p>
           <span className="mt-1 block text-xs text-rose-600">
             {openAlerts.length} alertas activas
           </span>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5">
-          <span className="text-xs font-medium text-emerald-700">Saldos a Favor</span>
-          <p className="mt-1.5 text-2xl font-bold text-emerald-700">{mxn(kpis.total_credit_balance)}</p>
-          <span className="mt-1 block text-xs text-emerald-600">Descuento automático activo</span>
+        <div className="erp-card rounded-2xl border-t-4 border-t-blue-700 p-5">
+          <span className="text-xs font-semibold text-blue-900">Saldos a Favor</span>
+          <p className="mt-1.5 text-2xl font-bold text-blue-800">{mxn(kpis.total_credit_balance)}</p>
+          <span className="mt-1 block text-xs text-sky-700">Descuento automático activo</span>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <span className="text-xs font-medium text-slate-500">Facturado SAT (CFDI 4.0)</span>
-          <p className="mt-1.5 text-2xl font-bold text-slate-900">{mxn(kpis.total_invoiced_mxn)}</p>
-          <span className="mt-1 block text-xs text-slate-400">
+        <div className="erp-card rounded-2xl border-t-4 border-t-[#0a2463] p-5">
+          <span className="text-xs font-semibold text-slate-500">Facturado SAT (CFDI 4.0)</span>
+          <p className="mt-1.5 text-2xl font-bold text-slate-950">{mxn(kpis.total_invoiced_mxn)}</p>
+          <span className="mt-1 block text-xs text-slate-500">
             {kpis.invoices_count} timbradas · {kpis.notifications_sent} avisos
           </span>
         </div>

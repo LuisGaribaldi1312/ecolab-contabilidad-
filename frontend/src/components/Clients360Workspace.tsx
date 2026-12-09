@@ -150,7 +150,9 @@ export const Clients360Workspace: React.FC<Props> = ({
                 key={c.id}
                 onClick={() => onSelectClientId(c.id)}
                 className={`w-full px-4 py-3 text-left transition ${
-                  isSelected ? 'bg-slate-900 text-white' : 'hover:bg-slate-50'
+                  isSelected
+                    ? 'erp-gradient-nav border-l-4 border-l-slate-950 text-white'
+                    : 'hover:bg-sky-50/60'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -232,10 +234,10 @@ export const Clients360Workspace: React.FC<Props> = ({
               </div>
 
               {/* 1-Click Actions for this Client */}
-              <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+              <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-900/15 pt-4">
                 <button
                   onClick={() => onOpenNewService(activeClient.id)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                  className="erp-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
                 >
                   <Plus className="h-3.5 w-3.5" /> Nuevo Servicio
                 </button>

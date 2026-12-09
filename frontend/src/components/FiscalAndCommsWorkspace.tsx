@@ -42,11 +42,11 @@ export const FiscalAndCommsWorkspace: React.FC<Props> = ({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+        <div className="inline-flex flex-wrap rounded-xl border border-slate-900/20 bg-white p-1">
           <button
             onClick={() => setSection('cfdi')}
             className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
-              section === 'cfdi' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+              section === 'cfdi' ? 'erp-btn-primary text-white' : 'text-slate-600 hover:bg-sky-50 hover:text-slate-950'
             }`}
           >
             Facturación SAT (CFDI 4.0)
@@ -54,7 +54,7 @@ export const FiscalAndCommsWorkspace: React.FC<Props> = ({
           <button
             onClick={() => setSection('rep')}
             className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
-              section === 'rep' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+              section === 'rep' ? 'erp-btn-primary text-white' : 'text-slate-600 hover:bg-sky-50 hover:text-slate-950'
             }`}
           >
             Complementos REP 2.0 ({reps.length})
@@ -62,7 +62,7 @@ export const FiscalAndCommsWorkspace: React.FC<Props> = ({
           <button
             onClick={() => setSection('comms')}
             className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
-              section === 'comms' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+              section === 'comms' ? 'erp-btn-primary text-white' : 'text-slate-600 hover:bg-sky-50 hover:text-slate-950'
             }`}
           >
             Envíos Email &amp; WhatsApp ({notifications.length})

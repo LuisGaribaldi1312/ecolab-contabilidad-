@@ -49,7 +49,7 @@ export const AccountingReportsView: React.FC<Props> = ({
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1">
+        <div className="inline-flex flex-wrap rounded-xl border border-slate-900/20 bg-white p-1">
           {[
             { id: 'trial', label: 'Balanza de Comprobación' },
             { id: 'income', label: 'Estado de Resultados' },
@@ -60,7 +60,9 @@ export const AccountingReportsView: React.FC<Props> = ({
               key={t.id}
               onClick={() => setSub(t.id as 'trial' | 'income' | 'journal' | 'accounts')}
               className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                sub === t.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                sub === t.id
+                  ? 'erp-btn-primary text-white'
+                  : 'text-slate-600 hover:bg-sky-50 hover:text-slate-950'
               }`}
             >
               {t.label}

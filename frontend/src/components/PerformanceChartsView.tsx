@@ -70,21 +70,21 @@ export const PerformanceChartsView: React.FC<Props> = ({ data }) => {
 
       {/* DSO & DBT SAP Fiori Metrics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="erp-card rounded-2xl border-t-4 border-t-sky-500 p-4">
           <span className="text-xs font-medium text-slate-500">DSO (Días Promedio de Cobro)</span>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{kpis.dso_days} días</p>
+          <p className="mt-1 text-2xl font-bold text-slate-950">{kpis.dso_days} días</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="erp-card rounded-2xl border-t-4 border-t-slate-950 p-4">
           <span className="text-xs font-medium text-slate-500">DBT (Días Promedio de Atraso)</span>
           <p className="mt-1 text-2xl font-bold text-rose-700">{kpis.dbt_days} días</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="erp-card rounded-2xl border-t-4 border-t-blue-700 p-4">
           <span className="text-xs font-medium text-slate-500">Tasa de Cobranza</span>
-          <p className="mt-1 text-2xl font-bold text-emerald-700">{kpis.collection_rate}%</p>
+          <p className="mt-1 text-2xl font-bold text-blue-800">{kpis.collection_rate}%</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="erp-card rounded-2xl border-t-4 border-t-[#0a2463] p-4">
           <span className="text-xs font-medium text-slate-500">Total Servicios Facturados</span>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{mxn(kpis.total_billed_services)}</p>
+          <p className="mt-1 text-2xl font-bold text-slate-950">{mxn(kpis.total_billed_services)}</p>
         </div>
       </div>
 
