@@ -199,7 +199,7 @@ export const AccountingReportsView: React.FC<Props> = ({
       )}
 
       {sub === 'accounts' && (
-        <div className="rounded-2xl border border-slate-200 bg-white">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <span className="text-sm font-bold text-slate-900">Catálogo de Cuentas</span>
             <button
@@ -209,6 +209,7 @@ export const AccountingReportsView: React.FC<Props> = ({
               <Plus className="h-3.5 w-3.5" /> Nueva Cuenta
             </button>
           </div>
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
               <tr>
@@ -231,6 +232,7 @@ export const AccountingReportsView: React.FC<Props> = ({
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

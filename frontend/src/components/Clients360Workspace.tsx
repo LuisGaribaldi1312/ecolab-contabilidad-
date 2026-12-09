@@ -119,7 +119,7 @@ export const Clients360Workspace: React.FC<Props> = ({
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left Master List */}
-      <div className="flex flex-col rounded-2xl border border-slate-200 bg-white lg:col-span-4">
+      <div className="flex flex-col rounded-2xl border border-slate-200 bg-white lg:col-span-4 xl:col-span-3">
         <div className="border-b border-slate-100 p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">Clientes ({clients.length})</h2>
@@ -141,7 +141,7 @@ export const Clients360Workspace: React.FC<Props> = ({
           </div>
         </div>
 
-        <div className="max-h-[65vh] divide-y divide-slate-100 overflow-y-auto">
+        <div className="max-h-60 divide-y divide-slate-100 overflow-y-auto sm:max-h-72 lg:max-h-[calc(100vh-14rem)]">
           {filteredClients.map((c) => {
             const isSelected = activeClient?.id === c.id;
             const isLow = c.credit_balance < c.low_balance_threshold;
@@ -175,7 +175,7 @@ export const Clients360Workspace: React.FC<Props> = ({
       </div>
 
       {/* Right Detail 360° */}
-      <div className="space-y-5 lg:col-span-8">
+      <div className="space-y-5 lg:col-span-8 xl:col-span-9">
         {!activeClient ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
             <p className="text-sm font-semibold text-slate-700">Base de clientes en blanco</p>
@@ -212,7 +212,7 @@ export const Clients360Workspace: React.FC<Props> = ({
                   </p>
                 </div>
 
-                <div className="flex gap-5 text-right">
+                <div className="grid w-full grid-cols-2 gap-3 text-right sm:flex sm:w-auto sm:gap-5">
                   <div className="rounded-xl bg-slate-50 px-4 py-2.5">
                     <span className="block text-[11px] text-slate-500">Por Cobrar</span>
                     <span className="text-lg font-bold text-slate-900">
@@ -285,7 +285,7 @@ export const Clients360Workspace: React.FC<Props> = ({
 
             {/* Sub-tabs inside Client 360 */}
             <div className="rounded-2xl border border-slate-200 bg-white">
-              <div className="flex gap-1 border-b border-slate-100 px-4 pt-3">
+              <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-slate-100 px-4 pt-3">
                 {[
                   { id: 'services', label: `Servicios (${clientServices.length})` },
                   { id: 'invoices', label: `Facturas CFDI (${clientInvoices.length})` },
@@ -294,7 +294,7 @@ export const Clients360Workspace: React.FC<Props> = ({
                   <button
                     key={t.id}
                     onClick={() => setSubTab(t.id as 'services' | 'invoices' | 'ledger')}
-                    className={`border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+                    className={`shrink-0 border-b-2 px-4 py-2.5 text-xs font-semibold whitespace-nowrap transition ${
                       subTab === t.id
                         ? 'border-slate-900 text-slate-900'
                         : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -416,7 +416,7 @@ export const Clients360Workspace: React.FC<Props> = ({
       {/* Modals */}
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-slate-900">
                 {modal === 'new_client' && 'Nuevo Cliente'}
