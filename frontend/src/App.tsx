@@ -1,13 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
-  LayoutDashboard,
+  LayoutGrid,
   Users,
-  ClipboardList,
-  FileCheck2,
-  BellRing,
+  FileText,
   Settings,
+  Plus,
+  X,
 } from 'lucide-react';
-import { EcolabSapLogo } from './components/EcolabSapLogo';
 import {
   api,
   DashboardData,
@@ -18,24 +17,19 @@ import {
   NotificationLog,
   IntegrationConfig,
 } from './api';
-import { DashboardView } from './components/DashboardView';
-import { ClientsView } from './components/ClientsView';
-import { ServicesView } from './components/ServicesView';
-import { InvoicesView } from './components/InvoicesView';
-import { AlertsView } from './components/AlertsView';
+import { HomeWorkspace } from './components/HomeWorkspace';
+import { Clients360Workspace } from './components/Clients360Workspace';
+import { FiscalAndCommsWorkspace } from './components/FiscalAndCommsWorkspace';
 import { SettingsView } from './components/SettingsView';
-
-const NAV = [
-  { id: 'dashboard', label: 'Dashboard Contable', icon: LayoutDashboard },
-  { id: 'clients', label: 'Clientes y Saldos', icon: Users },
-  { id: 'services', label: 'Servicios y Descuentos', icon: ClipboardList },
-  { id: 'invoices', label: 'Facturación SAT (CFDI)', icon: FileCheck2 },
-  { id: 'alerts', label: 'Alarmas & Semanal', icon: BellRing },
-  { id: 'settings', label: 'Conectores (SAT/WA)', icon: Settings },
-];
+import { QuickServiceModal, QuickInvoiceModal } from './components/QuickModals';
 
 export function App() {
-  const [tab, setTab] = useState('dashboard');
+  const [tab, setTab] = useState<'home' | 'clients' | 'fiscal'>('home');
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [quickServiceClientId, setQuickServiceClientId] = useState<number | null | undefined>(undefined);
+  const [quickInvoiceClientId, setQuickInvoiceClientId] = useState<number | null | undefined>(undefined);
+
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [clients, setClients] = useState<Client[]>([]);
   const [services, setServices] = useState<ServiceCharge[]>([]);
@@ -71,72 +65,157 @@ export function App() {
     loadAll();
   }, [loadAll]);
 
-  const activeAlertsCount = alerts.filter((a) => a.status !== 'resolved').length;
+  const openAlertsCount = alerts.filter((a) => a.status !== 'resolved').length;
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      {/* Sidebar */}
-      <aside className="flex w-64 flex-col border-r border-slate-200 bg-slate-900 text-slate-100">
-        <div className="flex items-center border-b border-slate-800 px-4 py-4">
-          <EcolabSapLogo className="h-11 w-auto" />
-        </div>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      {/* Clean Top Navigation */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          {/* Neutral Brand Placeholder (pending final branding) */}
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold text-white">
+              EC
+            </div>
+            <div>
+              <span className="block text-sm font-bold tracking-tight text-slate-900">
+                Ecolab · Gestión Contable
+              </span>
+              <span className="block text-[11px] text-slate-400">
+                Identidad visual pendiente
+              </span>
+            </div>
+          </div>
 
-        <nav className="flex-1 space-y-1 p-3">
-          {NAV.map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setTab(item.id)}
-                className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                  active
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                }`}
-              >
-                <span className="flex items-center gap-2.5">
-                  <Icon className="h-4 w-4" />
-                  {item.label}
+          {/* 3 Simple Main Workspaces */}
+          <nav className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
+            <button
+              onClick={() => setTab('home')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                tab === 'home' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" /> Inicio
+              {openAlertsCount > 0 && (
+                <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] text-white">
+                  {openAlertsCount}
                 </span>
-                {item.id === 'alerts' && activeAlertsCount > 0 && (
-                  <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-bold text-white">
-                    {activeAlertsCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
+              )}
+            </button>
+            <button
+              onClick={() => setTab('clients')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                tab === 'clients' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Users className="h-3.5 w-3.5" /> Clientes (360°)
+            </button>
+            <button
+              onClick={() => setTab('fiscal')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                tab === 'fiscal' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <FileText className="h-3.5 w-3.5" /> Facturación SAT &amp; Envíos
+            </button>
+          </nav>
 
-        <div className="border-t border-slate-800 p-4 text-[11px] text-slate-400">
-          <p className="font-semibold text-slate-300">Fase 1: Contabilidad &amp; SAT</p>
-          <p className="mt-0.5">Modo Sandbox activo · CFDI 4.0</p>
+          {/* Right Global Actions */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setQuickServiceClientId(null)}
+              className="hidden items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 sm:inline-flex"
+            >
+              <Plus className="h-3.5 w-3.5" /> Nuevo Servicio
+            </button>
+            <button
+              onClick={() => setShowSettings(true)}
+              title="Configuración de conectores (SAT, WhatsApp, Email)"
+              className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+          </div>
         </div>
-      </aside>
+      </header>
 
-      {/* Main Content */}
-      <main className="flex-1 overflow-y-auto p-6 lg:p-8">
-        <div className="mx-auto max-w-7xl">
-          {tab === 'dashboard' && <DashboardView data={dashboard} onNavigate={setTab} />}
-          {tab === 'clients' && <ClientsView clients={clients} onRefresh={loadAll} />}
-          {tab === 'services' && (
-            <ServicesView clients={clients} services={services} onRefresh={loadAll} />
-          )}
-          {tab === 'invoices' && (
-            <InvoicesView
-              clients={clients}
-              services={services}
-              invoices={invoices}
-              onRefresh={loadAll}
-            />
-          )}
-          {tab === 'alerts' && (
-            <AlertsView alerts={alerts} notifications={notifications} onRefresh={loadAll} />
-          )}
-          {tab === 'settings' && <SettingsView integrations={integrations} onRefresh={loadAll} />}
-        </div>
+      {/* Main Workspace */}
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {tab === 'home' && (
+          <HomeWorkspace
+            dashboard={dashboard}
+            alerts={alerts}
+            onOpenNewService={() => setQuickServiceClientId(null)}
+            onOpenNewInvoice={() => setQuickInvoiceClientId(null)}
+            onSelectClient={(id) => {
+              setSelectedClientId(id);
+              setTab('clients');
+            }}
+            onRefresh={loadAll}
+          />
+        )}
+
+        {tab === 'clients' && (
+          <Clients360Workspace
+            clients={clients}
+            services={services}
+            invoices={invoices}
+            selectedClientId={selectedClientId}
+            onSelectClientId={setSelectedClientId}
+            onOpenNewService={(id) => setQuickServiceClientId(id)}
+            onOpenNewInvoice={(id) => setQuickInvoiceClientId(id)}
+            onRefresh={loadAll}
+          />
+        )}
+
+        {tab === 'fiscal' && (
+          <FiscalAndCommsWorkspace
+            clients={clients}
+            invoices={invoices}
+            notifications={notifications}
+            onOpenNewInvoice={() => setQuickInvoiceClientId(null)}
+            onRefresh={loadAll}
+          />
+        )}
       </main>
+
+      {/* Quick Action Modals */}
+      {quickServiceClientId !== undefined && (
+        <QuickServiceModal
+          clients={clients}
+          defaultClientId={quickServiceClientId ?? undefined}
+          onClose={() => setQuickServiceClientId(undefined)}
+          onSuccess={loadAll}
+        />
+      )}
+
+      {quickInvoiceClientId !== undefined && (
+        <QuickInvoiceModal
+          clients={clients}
+          services={services}
+          defaultClientId={quickInvoiceClientId ?? undefined}
+          onClose={() => setQuickInvoiceClientId(undefined)}
+          onSuccess={loadAll}
+        />
+      )}
+
+      {/* Settings Drawer/Modal */}
+      {showSettings && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+          <div className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-slate-50 p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <span className="text-sm font-bold text-slate-500">AJUSTES DEL SISTEMA</span>
+              <button
+                onClick={() => setShowSettings(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <SettingsView integrations={integrations} onRefresh={loadAll} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
