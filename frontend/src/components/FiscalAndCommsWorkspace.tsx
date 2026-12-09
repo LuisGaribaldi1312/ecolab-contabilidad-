@@ -98,7 +98,14 @@ export const FiscalAndCommsWorkspace: React.FC<Props> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {invoices.map((inv) => (
+                {invoices.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-8 text-center text-xs text-slate-400">
+                      Sin facturas CFDI 4.0 emitidas aún.
+                    </td>
+                  </tr>
+                ) : (
+                  invoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-slate-50/70">
                     <td className="px-5 py-3.5 font-mono font-bold text-slate-900">
                       {inv.serie}-{inv.folio}
@@ -143,7 +150,8 @@ export const FiscalAndCommsWorkspace: React.FC<Props> = ({
                       </div>
                     </td>
                   </tr>
-                ))}
+                  ))
+                )}
               </tbody>
             </table>
           </div>

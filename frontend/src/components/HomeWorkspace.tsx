@@ -64,41 +64,63 @@ export const HomeWorkspace: React.FC<Props> = ({
 
   return (
     <div className="space-y-6">
-      {/* Quick Actions Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">Centro de Control Contable</h2>
-          <p className="text-xs text-slate-500">
-            Acciones diarias en un solo lugar: servicios, saldos, facturación SAT y cobranza.
-          </p>
+      {/* Quick Actions Strip - SAP ERP Unified Process */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">Sistema ERP Contable en Tiempo Real</h2>
+            <p className="text-xs text-slate-500">
+              Fuente única de verdad: centraliza clientes, compensación de saldos, facturación SAT CFDI 4.0 y cobranza sin duplicidades.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              onClick={onOpenNewService}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            >
+              <Plus className="h-4 w-4" /> Registrar Servicio
+            </button>
+            <button
+              onClick={onOpenNewInvoice}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <FileCheck2 className="h-4 w-4 text-indigo-600" /> Facturar SAT
+            </button>
+            <button
+              onClick={handleWeekly}
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+            >
+              <Send className="h-3.5 w-3.5" /> Enviar Saldos Semanales
+            </button>
+            <button
+              onClick={handleEvaluate}
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Revisar 15/30/45d
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          <button
-            onClick={onOpenNewService}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-          >
-            <Plus className="h-4 w-4" /> Registrar Servicio
-          </button>
-          <button
-            onClick={onOpenNewInvoice}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <FileCheck2 className="h-4 w-4 text-indigo-600" /> Facturar SAT
-          </button>
-          <button
-            onClick={handleWeekly}
-            disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
-          >
-            <Send className="h-3.5 w-3.5" /> Enviar Saldos Semanales
-          </button>
-          <button
-            onClick={handleEvaluate}
-            disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Revisar 15/30/45d
-          </button>
+
+        {/* End-to-End ERP Flow */}
+        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 text-[11px] sm:grid-cols-4">
+          <div className="rounded-xl bg-slate-50 px-3 py-2">
+            <span className="font-bold text-slate-800">1. Maestro de Clientes</span>
+            <p className="text-slate-500">RFC, crédito, límites y saldos</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 px-3 py-2">
+            <span className="font-bold text-slate-800">2. Operaciones y Saldos</span>
+            <p className="text-slate-500">Descuento automático a favor</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 px-3 py-2">
+            <span className="font-bold text-slate-800">3. Timbrado SAT CFDI 4.0</span>
+            <p className="text-slate-500">XML fiscal y libro mayor</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 px-3 py-2">
+            <span className="font-bold text-slate-800">4. Cobranza y Analítica</span>
+            <p className="text-slate-500">Alertas 15/30/45d y envíos</p>
+          </div>
         </div>
       </div>
 
@@ -229,23 +251,29 @@ export const HomeWorkspace: React.FC<Props> = ({
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <h3 className="mb-3 text-sm font-semibold text-slate-900">Acceso Rápido a Clientes</h3>
-            <div className="space-y-2">
-              {client_summary.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => onSelectClient(c.id)}
-                  className="flex w-full items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-left text-xs transition hover:border-slate-300 hover:bg-slate-50"
-                >
-                  <div>
-                    <p className="font-semibold text-slate-900">{c.commercial_name}</p>
-                    <p className="text-[11px] text-slate-500">
-                      Cobrar: {mxn(c.receivable_balance)} · Favor: {mxn(c.credit_balance)}
-                    </p>
-                  </div>
-                  <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-                </button>
-              ))}
-            </div>
+            {client_summary.length === 0 ? (
+              <p className="py-4 text-center text-xs text-slate-400">
+                Sin clientes registrados aún. Crea el primero desde la pestaña Clientes (360°).
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {client_summary.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => onSelectClient(c.id)}
+                    className="flex w-full items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-left text-xs transition hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-900">{c.commercial_name}</p>
+                      <p className="text-[11px] text-slate-500">
+                        Cobrar: {mxn(c.receivable_balance)} · Favor: {mxn(c.credit_balance)}
+                      </p>
+                    </div>
+                    <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

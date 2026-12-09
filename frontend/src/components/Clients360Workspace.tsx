@@ -177,8 +177,17 @@ export const Clients360Workspace: React.FC<Props> = ({
       {/* Right Detail 360° */}
       <div className="space-y-5 lg:col-span-8">
         {!activeClient ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-400">
-            Selecciona un cliente para ver su expediente completo.
+          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
+            <p className="text-sm font-semibold text-slate-700">Base de clientes en blanco</p>
+            <p className="mt-1 text-xs text-slate-400">
+              Registra tu primer cliente para centralizar sus saldos, servicios, facturación CFDI y libro mayor.
+            </p>
+            <button
+              onClick={() => setModal('new_client')}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            >
+              <Plus className="h-3.5 w-3.5" /> Registrar Primer Cliente
+            </button>
           </div>
         ) : (
           <>
