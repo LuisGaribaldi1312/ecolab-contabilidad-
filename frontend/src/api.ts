@@ -285,6 +285,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+  testChannels: (data: { test_email?: string; test_whatsapp?: string }) =>
+    request<{
+      email: { mode: string; recipient: string; status: string; detail: Record<string, unknown> };
+      whatsapp: { mode: string; recipient: string; status: string; detail: Record<string, unknown> };
+    }>('/api/alerts/test-channels', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 };
 
 export const mxn = (val: number) =>

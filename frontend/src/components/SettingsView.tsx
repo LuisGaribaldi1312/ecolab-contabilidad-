@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Save, ShieldCheck } from 'lucide-react';
+import { Save, ShieldCheck, Send } from 'lucide-react';
 import { IntegrationConfig, api } from '../api';
 
 interface Props {
@@ -10,6 +10,13 @@ interface Props {
 export const SettingsView: React.FC<Props> = ({ integrations, onRefresh }) => {
   const [drafts, setDrafts] = useState<Record<string, IntegrationConfig>>({});
   const [savedKey, setSavedKey] = useState<string | null>(null);
+  const [testEmail, setTestEmail] = useState('');
+  const [testWhatsApp, setTestWhatsApp] = useState('');
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{
+    email: { mode: string; recipient: string; status: string; detail: Record<string, unknown> };
+    whatsapp: { mode: string; recipient: string; status: string; detail: Record<string, unknown> };
+  } | null>(null);
 
   useEffect(() => {
     const map: Record<string, IntegrationConfig> = {};
@@ -60,8 +67,83 @@ export const SettingsView: React.FC<Props> = ({ integrations, onRefresh }) => {
       <div>
         <h2 className="text-2xl font-bold text-slate-900">Conectores y Credenciales (Sandbox / Producción)</h2>
         <p className="text-sm text-slate-500">
-          Configura tus credenciales reales de PAC SAT, WhatsApp Cloud API y SMTP cuando estés listo para salir de modo Sandbox.
+          Configura tus credenciales reales de PAC SAT, WhatsApp Cloud API y SMTP/Resend. Desmarca Sandbox para enviar mensajes reales.
         </p>
+      </div>
+
+      {/* Diagnostic Test Panel */}
+      <div className="rounded-2xl border border-slate-900/20 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Prueba de Verificación (Correo y WhatsApp)</h3>
+            <p className="text-xs text-slate-500">
+              Verifica si tus canales están listos para enviar alarmas (15/30/45 días, saldo bajo y resumen semanal).
+            </p>
+          </div>
+          <button
+            onClick={async () => {
+              setTesting(true);
+              try {
+                const res = await api.testChannels({
+                  test_email: testEmail || undefined,
+                  test_whatsapp: testWhatsApp || undefined,
+                });
+                setTestResult(res);
+              } finally {
+                setTesting(false);
+              }
+            }}
+            disabled={testing}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+          >
+            <Send className="h-3.5 w-3.5" /> {testing ? 'Probando...' : 'Probar Envío Ahora'}
+          </button>
+        </div>
+
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <input
+            type="email"
+            placeholder="Correo de prueba (ej. tu@correo.com)"
+            value={testEmail}
+            onChange={(e) => setTestEmail(e.target.value)}
+            className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+          />
+          <input
+            type="text"
+            placeholder="WhatsApp de prueba (ej. +525512345678)"
+            value={testWhatsApp}
+            onChange={(e) => setTestWhatsApp(e.target.value)}
+            className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
+          />
+        </div>
+
+        {testResult && (
+          <div className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+            {(['email', 'whatsapp'] as const).map((ch) => {
+              const r = testResult[ch];
+              const ok = r.status === 'sent_live' || r.status === 'sent_sandbox';
+              return (
+                <div
+                  key={ch}
+                  className={`rounded-xl border p-3 ${
+                    ok ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-bold">
+                    <span className="uppercase">{ch}</span>
+                    <span>
+                      {r.status} ({r.mode})
+                    </span>
+                  </div>
+                  <p className="mt-1 text-slate-600">Destino: {r.recipient}</p>
+                  <pre className="mt-1 overflow-x-auto text-[11px] text-slate-700">
+                    {JSON.stringify(r.detail, null, 2)}
+                  </pre>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

@@ -1,7 +1,8 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import AlertEvent, NotificationLog, Client
@@ -11,7 +12,13 @@ from ..services.notifications import (
     notify_low_credit_balance,
     notify_overdue_balance,
     run_weekly_statements,
+    verify_and_test_channels,
 )
+
+
+class ChannelTestRequest(BaseModel):
+    test_email: Optional[str] = None
+    test_whatsapp: Optional[str] = None
 
 router = APIRouter(prefix="/api/alerts", tags=["Alarmas y Notificaciones"])
 
@@ -71,3 +78,12 @@ def list_notification_logs(db: Session = Depends(get_db)):
 @router.post("/weekly-statements/run")
 def trigger_weekly_statements(db: Session = Depends(get_db)):
     return run_weekly_statements(db)
+
+
+@router.post("/test-channels")
+def test_notification_channels(payload: ChannelTestRequest, db: Session = Depends(get_db)):
+    return verify_and_test_channels(
+        db,
+        test_email=payload.test_email,
+        test_whatsapp=payload.test_whatsapp,
+    )
