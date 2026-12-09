@@ -4,6 +4,7 @@ import {
   Users,
   FileText,
   BarChart3,
+  BookOpen,
   Settings,
   Plus,
   X,
@@ -17,16 +18,21 @@ import {
   AlertEvent,
   NotificationLog,
   IntegrationConfig,
+  GLAccount,
+  JournalEntry,
+  FinancialReports,
+  PaymentComplementREP,
 } from './api';
 import { HomeWorkspace } from './components/HomeWorkspace';
 import { PerformanceChartsView } from './components/PerformanceChartsView';
 import { Clients360Workspace } from './components/Clients360Workspace';
 import { FiscalAndCommsWorkspace } from './components/FiscalAndCommsWorkspace';
+import { AccountingReportsView } from './components/AccountingReportsView';
 import { SettingsView } from './components/SettingsView';
 import { QuickServiceModal, QuickInvoiceModal } from './components/QuickModals';
 
 export function App() {
-  const [tab, setTab] = useState<'home' | 'charts' | 'clients' | 'fiscal'>('home');
+  const [tab, setTab] = useState<'home' | 'charts' | 'accounting' | 'clients' | 'fiscal'>('home');
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [quickServiceClientId, setQuickServiceClientId] = useState<number | null | undefined>(undefined);
@@ -36,28 +42,40 @@ export function App() {
   const [clients, setClients] = useState<Client[]>([]);
   const [services, setServices] = useState<ServiceCharge[]>([]);
   const [invoices, setInvoices] = useState<InvoiceCFDI[]>([]);
+  const [reps, setReps] = useState<PaymentComplementREP[]>([]);
   const [alerts, setAlerts] = useState<AlertEvent[]>([]);
   const [notifications, setNotifications] = useState<NotificationLog[]>([]);
   const [integrations, setIntegrations] = useState<IntegrationConfig[]>([]);
+  const [accounts, setAccounts] = useState<GLAccount[]>([]);
+  const [journal, setJournal] = useState<JournalEntry[]>([]);
+  const [reports, setReports] = useState<FinancialReports | null>(null);
 
   const loadAll = useCallback(async () => {
     try {
-      const [d, c, s, i, a, n, cfg] = await Promise.all([
+      const [d, c, s, i, r, a, n, cfg, acc, j, repData] = await Promise.all([
         api.getDashboard(),
         api.getClients(),
         api.getServices(),
         api.getInvoices(),
+        api.getREPs(),
         api.getAlerts(),
         api.getNotifications(),
         api.getIntegrations(),
+        api.getGLAccounts(),
+        api.getJournalEntries(),
+        api.getFinancialReports(),
       ]);
       setDashboard(d);
       setClients(c);
       setServices(s);
       setInvoices(i);
+      setReps(r);
       setAlerts(a);
       setNotifications(n);
       setIntegrations(cfg);
+      setAccounts(acc);
+      setJournal(j);
+      setReports(repData);
     } catch (err) {
       console.error('Error cargando datos:', err);
     }
@@ -104,6 +122,14 @@ export function App() {
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" /> Rendimientos
+            </button>
+            <button
+              onClick={() => setTab('accounting')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                tab === 'accounting' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" /> Contabilidad FI
             </button>
             <button
               onClick={() => setTab('clients')}
@@ -158,6 +184,15 @@ export function App() {
 
         {tab === 'charts' && <PerformanceChartsView data={dashboard} />}
 
+        {tab === 'accounting' && (
+          <AccountingReportsView
+            reports={reports}
+            accounts={accounts}
+            journal={journal}
+            onRefresh={loadAll}
+          />
+        )}
+
         {tab === 'clients' && (
           <Clients360Workspace
             clients={clients}
@@ -175,6 +210,7 @@ export function App() {
           <FiscalAndCommsWorkspace
             clients={clients}
             invoices={invoices}
+            reps={reps}
             notifications={notifications}
             onOpenNewInvoice={() => setQuickInvoiceClientId(null)}
             onRefresh={loadAll}

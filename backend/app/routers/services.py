@@ -29,13 +29,16 @@ def create_service(payload: ServiceChargeCreate, db: Session = Depends(get_db)):
     if not client:
         raise HTTPException(status_code=404, detail="Cliente no encontrado.")
 
-    return register_service_charge(
-        db=db,
-        client=client,
-        service_type=payload.service_type,
-        description=payload.description,
-        subtotal=payload.subtotal,
-        tax_rate=payload.tax_rate,
-        service_date=payload.service_date,
-        auto_apply_credit=payload.auto_apply_credit,
-    )
+    try:
+        return register_service_charge(
+            db=db,
+            client=client,
+            service_type=payload.service_type,
+            description=payload.description,
+            subtotal=payload.subtotal,
+            tax_rate=payload.tax_rate,
+            service_date=payload.service_date,
+            auto_apply_credit=payload.auto_apply_credit,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))

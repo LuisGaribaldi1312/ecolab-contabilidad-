@@ -14,6 +14,8 @@ export interface Client {
   credit_balance: number;
   low_balance_threshold: number;
   receivable_balance: number;
+  credit_blocked: boolean;
+  credit_block_reason: string | null;
   is_active: boolean;
   created_at: string;
 }
@@ -126,6 +128,8 @@ export interface DashboardData {
     total_direct_paid: number;
     email_notifications: number;
     whatsapp_notifications: number;
+    dso_days: number;
+    dbt_days: number;
   };
   aging_chart: Array<{ bucket: string; amount: number; color: string }>;
   client_summary: Array<{
@@ -144,6 +148,74 @@ export interface DashboardData {
     credit_utilization_pct: number;
     collection_pct: number;
   }>;
+}
+
+export interface GLAccount {
+  id: number;
+  code: string;
+  name: string;
+  account_type: string;
+  normal_balance: string;
+  sat_grouping_code: string | null;
+  is_active: boolean;
+}
+
+export interface JournalEntry {
+  id: number;
+  entry_number: string;
+  entry_date: string;
+  reference: string;
+  description: string;
+  source_module: string;
+  created_at: string;
+  lines: Array<{
+    account_code: string;
+    account_name: string;
+    debit: number;
+    credit: number;
+    memo: string | null;
+  }>;
+}
+
+export interface FinancialReports {
+  trial_balance: {
+    rows: Array<{
+      code: string;
+      name: string;
+      account_type: string;
+      sat_grouping_code: string | null;
+      normal_balance: string;
+      debit: number;
+      credit: number;
+      ending_balance: number;
+    }>;
+    total_debit: number;
+    total_credit: number;
+    is_balanced: boolean;
+  };
+  income_statement: {
+    revenues: number;
+    costs: number;
+    gross_profit: number;
+    operating_expenses: number;
+    net_income: number;
+    net_margin_pct: number;
+  };
+}
+
+export interface PaymentComplementREP {
+  id: number;
+  serie: string;
+  folio: string;
+  uuid_sat: string;
+  invoice_id: number;
+  client_id: number;
+  payment_form: string;
+  installment_number: number;
+  previous_balance: number;
+  amount_paid: number;
+  remaining_balance: number;
+  issued_at: string;
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -199,6 +271,18 @@ export const api = {
   updateIntegration: (key: string, data: Record<string, unknown>) =>
     request<IntegrationConfig>(`/api/settings/integrations/${key}`, {
       method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  getGLAccounts: () => request<GLAccount[]>('/api/accounting/accounts'),
+  createGLAccount: (data: Record<string, unknown>) =>
+    request<GLAccount>('/api/accounting/accounts', { method: 'POST', body: JSON.stringify(data) }),
+  getJournalEntries: () => request<JournalEntry[]>('/api/accounting/journal'),
+  getFinancialReports: () => request<FinancialReports>('/api/accounting/reports'),
+  getREPs: () => request<PaymentComplementREP[]>('/api/invoices/rep/all'),
+  issueREP: (invoiceId: number, data: { amount_paid: number; payment_form: string }) =>
+    request<PaymentComplementREP>(`/api/invoices/${invoiceId}/rep`, {
+      method: 'POST',
       body: JSON.stringify(data),
     }),
 };

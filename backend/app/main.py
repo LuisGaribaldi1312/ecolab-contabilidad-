@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import Base, engine, SessionLocal
 from .seed import seed_database
-from .routers import dashboard, clients, services, invoices, alerts, settings
+from .routers import dashboard, clients, services, invoices, alerts, settings, accounting_fi
 
 
 @asynccontextmanager
@@ -38,6 +38,7 @@ app.include_router(services.router)
 app.include_router(invoices.router)
 app.include_router(alerts.router)
 app.include_router(settings.router)
+app.include_router(accounting_fi.router)
 
 
 @app.get("/api/health")

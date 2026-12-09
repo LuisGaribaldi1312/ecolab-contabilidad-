@@ -12,7 +12,8 @@ from app.services.accounting import (
     record_payment,
     evaluate_overdue_alerts,
 )
-from app.services.sat_cfdi import issue_cfdi_invoice, cancel_cfdi_invoice
+from app.services.sat_cfdi import issue_cfdi_invoice, cancel_cfdi_invoice, issue_rep_complement
+from app.services.gl_journal import get_trial_balance, get_income_statement
 
 
 @pytest.fixture
@@ -118,3 +119,37 @@ def test_cfdi_40_issue_and_cancel(db):
     assert cancelled.status == "cancelada"
     db.refresh(srv)
     assert srv.invoiced is False
+
+
+def test_sap_fi_gl_trial_balance_and_45d_block_and_rep(db):
+    client = _make_client(db, credit_balance=Decimal("0.00"), credit_days=15)
+    srv = register_service_charge(
+        db,
+        client,
+        "Control Plagas",
+        "Servicio vencido",
+        Decimal("10000.00"),
+        service_date=date.today() - timedelta(days=65),
+    )
+
+    # Trial balance must balance (Cargo == Abono) and Income Statement shows 10000.00 revenue
+    tb = get_trial_balance(db)
+    assert tb["is_balanced"] is True
+    assert tb["total_debit"] == tb["total_credit"]
+    inc = get_income_statement(db)
+    assert inc["revenues"] == 10000.0
+
+    # 45+ days triggers automatic credit block
+    evaluate_overdue_alerts(db, auto_notify=False)
+    db.refresh(client)
+    assert client.credit_blocked is True
+
+    with pytest.raises(ValueError):
+        register_service_charge(db, client, "Otro", "Debe bloquearse", Decimal("1000.00"))
+
+    # PPD invoice + REP 2.0 complement
+    inv_ppd = issue_cfdi_invoice(db, client, [srv], "99", "PPD", "G03")
+    rep = issue_rep_complement(db, inv_ppd, client, Decimal("5000.00"), "03")
+    assert rep.installment_number == 1
+    assert rep.remaining_balance == Decimal("6600.00")
+    assert "pago20:Pagos" in rep.xml_content

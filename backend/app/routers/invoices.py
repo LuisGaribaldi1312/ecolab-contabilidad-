@@ -2,9 +2,15 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..models import Client, ServiceCharge, InvoiceCFDI
-from ..schemas import InvoiceCreateRequest, InvoiceCancelRequest, InvoiceCFDIOut
-from ..services.sat_cfdi import issue_cfdi_invoice, cancel_cfdi_invoice
+from ..models import Client, ServiceCharge, InvoiceCFDI, PaymentComplementREP
+from ..schemas import (
+    InvoiceCreateRequest,
+    InvoiceCancelRequest,
+    InvoiceCFDIOut,
+    PaymentComplementCreate,
+    PaymentComplementOut,
+)
+from ..services.sat_cfdi import issue_cfdi_invoice, cancel_cfdi_invoice, issue_rep_complement
 
 router = APIRouter(prefix="/api/invoices", tags=["Facturación SAT CFDI 4.0"])
 
@@ -64,3 +70,35 @@ def cancel_invoice(invoice_id: int, payload: InvoiceCancelRequest, db: Session =
         return cancel_cfdi_invoice(db, invoice, payload.reason)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/rep/all", response_model=List[PaymentComplementOut])
+def list_rep_complements(db: Session = Depends(get_db)):
+    return db.query(PaymentComplementREP).order_by(PaymentComplementREP.id.desc()).all()
+
+
+@router.post("/{invoice_id}/rep", response_model=PaymentComplementOut, status_code=201)
+def create_rep_complement(
+    invoice_id: int, payload: PaymentComplementCreate, db: Session = Depends(get_db)
+):
+    invoice = db.query(InvoiceCFDI).filter(InvoiceCFDI.id == invoice_id).first()
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Factura no encontrada.")
+    client = db.query(Client).filter(Client.id == invoice.client_id).first()
+    try:
+        return issue_rep_complement(db, invoice, client, payload.amount_paid, payload.payment_form)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/rep/{rep_id}/xml")
+def download_rep_xml(rep_id: int, db: Session = Depends(get_db)):
+    rep = db.query(PaymentComplementREP).filter(PaymentComplementREP.id == rep_id).first()
+    if not rep:
+        raise HTTPException(status_code=404, detail="Complemento REP no encontrado.")
+    filename = f"REP_{rep.serie}_{rep.folio}_{rep.uuid_sat[:8]}.xml"
+    return Response(
+        content=rep.xml_content,
+        media_type="application/xml",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

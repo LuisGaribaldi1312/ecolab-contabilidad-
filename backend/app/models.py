@@ -34,6 +34,8 @@ class Client(Base):
     credit_balance = Column(Numeric(14, 2), nullable=False, default=Decimal("0.00"))  # Saldo a favor
     low_balance_threshold = Column(Numeric(14, 2), nullable=False, default=Decimal("5000.00"))
     receivable_balance = Column(Numeric(14, 2), nullable=False, default=Decimal("0.00"))  # Saldo por cobrar
+    credit_blocked = Column(Boolean, nullable=False, default=False)
+    credit_block_reason = Column(String(250), nullable=True)
 
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
@@ -169,3 +171,67 @@ class IntegrationConfig(Base):
     is_sandbox = Column(Boolean, nullable=False, default=True)
     is_enabled = Column(Boolean, nullable=False, default=True)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class GLAccount(Base):
+    __tablename__ = "gl_accounts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    code = Column(String(20), unique=True, nullable=False, index=True)
+    name = Column(String(160), nullable=False)
+    account_type = Column(String(30), nullable=False)  # Activo, Pasivo, Capital, Ingresos, Costos, Gastos
+    normal_balance = Column(String(10), nullable=False)  # debit, credit
+    sat_grouping_code = Column(String(20), nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+
+
+class JournalEntry(Base):
+    __tablename__ = "journal_entries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    entry_number = Column(String(40), unique=True, nullable=False, index=True)
+    entry_date = Column(Date, nullable=False, default=date.today)
+    reference = Column(String(80), nullable=False)
+    description = Column(String(300), nullable=False)
+    source_module = Column(String(30), nullable=False, default="FI-AR")  # FI-AR, FI-GL, SAT
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    lines = relationship("JournalLine", back_populates="entry", cascade="all, delete-orphan")
+
+
+class JournalLine(Base):
+    __tablename__ = "journal_lines"
+
+    id = Column(Integer, primary_key=True, index=True)
+    entry_id = Column(Integer, ForeignKey("journal_entries.id"), nullable=False, index=True)
+    account_id = Column(Integer, ForeignKey("gl_accounts.id"), nullable=False, index=True)
+    client_id = Column(Integer, ForeignKey("clients.id"), nullable=True)
+    debit = Column(Numeric(14, 2), nullable=False, default=Decimal("0.00"))
+    credit = Column(Numeric(14, 2), nullable=False, default=Decimal("0.00"))
+    memo = Column(String(200), nullable=True)
+
+    entry = relationship("JournalEntry", back_populates="lines")
+    account = relationship("GLAccount")
+
+
+class PaymentComplementREP(Base):
+    __tablename__ = "payment_complements_rep"
+
+    id = Column(Integer, primary_key=True, index=True)
+    serie = Column(String(10), nullable=False, default="REP")
+    folio = Column(String(20), nullable=False)
+    uuid_sat = Column(String(64), unique=True, nullable=False, index=True)
+    invoice_id = Column(Integer, ForeignKey("invoices_cfdi.id"), nullable=False, index=True)
+    client_id = Column(Integer, ForeignKey("clients.id"), nullable=False, index=True)
+
+    payment_form = Column(String(10), nullable=False, default="03")
+    installment_number = Column(Integer, nullable=False, default=1)
+    previous_balance = Column(Numeric(14, 2), nullable=False)
+    amount_paid = Column(Numeric(14, 2), nullable=False)
+    remaining_balance = Column(Numeric(14, 2), nullable=False)
+
+    xml_content = Column(Text, nullable=False)
+    issued_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    invoice = relationship("InvoiceCFDI")
+    client = relationship("Client")

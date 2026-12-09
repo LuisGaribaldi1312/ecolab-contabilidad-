@@ -38,6 +38,8 @@ class ClientUpdate(BaseModel):
     credit_days: Optional[int] = Field(default=None, ge=1, le=180)
     low_balance_threshold: Optional[Decimal] = Field(default=None, ge=0)
     is_active: Optional[bool] = None
+    credit_blocked: Optional[bool] = None
+    credit_block_reason: Optional[str] = None
 
 
 class ClientOut(BaseModel):
@@ -58,6 +60,8 @@ class ClientOut(BaseModel):
     credit_balance: Money
     low_balance_threshold: Money
     receivable_balance: Money
+    credit_blocked: bool
+    credit_block_reason: Optional[str]
     is_active: bool
     created_at: datetime
 
@@ -204,3 +208,64 @@ class IntegrationConfigOut(BaseModel):
     is_sandbox: bool
     is_enabled: bool
     updated_at: datetime
+
+
+class GLAccountCreate(BaseModel):
+    code: str = Field(..., min_length=2, max_length=20)
+    name: str = Field(..., min_length=2, max_length=160)
+    account_type: str = Field(..., pattern="^(Activo|Pasivo|Capital|Ingresos|Costos|Gastos)$")
+    normal_balance: str = Field(..., pattern="^(debit|credit)$")
+    sat_grouping_code: Optional[str] = None
+
+
+class GLAccountOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    name: str
+    account_type: str
+    normal_balance: str
+    sat_grouping_code: Optional[str]
+    is_active: bool
+
+
+class JournalLineOut(BaseModel):
+    account_code: str
+    account_name: str
+    debit: Money
+    credit: Money
+    memo: Optional[str]
+
+
+class JournalEntryOut(BaseModel):
+    id: int
+    entry_number: str
+    entry_date: date
+    reference: str
+    description: str
+    source_module: str
+    created_at: datetime
+    lines: List[JournalLineOut]
+
+
+class PaymentComplementCreate(BaseModel):
+    amount_paid: Decimal = Field(..., gt=0)
+    payment_form: str = Field(default="03")
+
+
+class PaymentComplementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    serie: str
+    folio: str
+    uuid_sat: str
+    invoice_id: int
+    client_id: int
+    payment_form: str
+    installment_number: int
+    previous_balance: Money
+    amount_paid: Money
+    remaining_balance: Money
+    issued_at: datetime

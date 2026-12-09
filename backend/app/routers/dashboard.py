@@ -38,6 +38,8 @@ def get_dashboard_metrics(db: Session = Depends(get_db)):
     total_credit_applied = Decimal("0.00")
     total_direct_paid = Decimal("0.00")
     per_client_perf: dict[int, dict] = {}
+    weighted_overdue_days = Decimal("0.00")
+    overdue_balance_sum = Decimal("0.00")
 
     for srv in services:
         s_total = Decimal(srv.total_amount)
@@ -60,6 +62,9 @@ def get_dashboard_metrics(db: Session = Depends(get_db)):
         if s_due <= Decimal("0.00"):
             continue
         days_past = (today - srv.due_date).days
+        if days_past > 0:
+            weighted_overdue_days += Decimal(days_past) * s_due
+            overdue_balance_sum += s_due
         if days_past >= 45:
             aging["45_mas_dias"] += s_due
         elif days_past >= 30:
@@ -78,6 +83,16 @@ def get_dashboard_metrics(db: Session = Depends(get_db)):
         float(round((total_collected / total_billed_services) * 100, 1))
         if total_billed_services > 0
         else 100.0
+    )
+    dso_days = (
+        float(round((total_receivable / total_billed_services) * Decimal("30"), 1))
+        if total_billed_services > 0
+        else 0.0
+    )
+    dbt_days = (
+        float(round(weighted_overdue_days / overdue_balance_sum, 1))
+        if overdue_balance_sum > 0
+        else 0.0
     )
 
     client_summary = []
@@ -126,6 +141,8 @@ def get_dashboard_metrics(db: Session = Depends(get_db)):
             "total_direct_paid": float(round(total_direct_paid, 2)),
             "email_notifications": email_count,
             "whatsapp_notifications": whatsapp_count,
+            "dso_days": dso_days,
+            "dbt_days": dbt_days,
         },
         "aging_chart": [
             {"bucket": "Vigente (0-14d)", "amount": float(round(aging["vigente"], 2)), "color": "#10b981"},

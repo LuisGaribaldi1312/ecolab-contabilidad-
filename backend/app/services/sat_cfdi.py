@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import List
 from xml.sax.saxutils import escape
 from sqlalchemy.orm import Session
-from ..models import Client, ServiceCharge, InvoiceCFDI, IntegrationConfig, LedgerEntry
+from ..models import Client, ServiceCharge, InvoiceCFDI, IntegrationConfig, LedgerEntry, PaymentComplementREP
 from .notifications import send_email_notification
 
 
@@ -218,3 +218,81 @@ def cancel_cfdi_invoice(db: Session, invoice: InvoiceCFDI, reason: str) -> Invoi
     db.commit()
     db.refresh(invoice)
     return invoice
+
+
+def issue_rep_complement(
+    db: Session,
+    invoice: InvoiceCFDI,
+    client: Client,
+    amount_paid: Decimal,
+    payment_form: str = "03",
+) -> PaymentComplementREP:
+    if invoice.status != "timbrada":
+        raise ValueError("Solo se puede emitir REP 2.0 sobre facturas timbradas vigentes.")
+    if invoice.payment_method != "PPD":
+        raise ValueError("El Complemento de Pagos (REP 2.0) aplica únicamente para facturas con método PPD.")
+
+    existing_reps = (
+        db.query(PaymentComplementREP)
+        .filter(PaymentComplementREP.invoice_id == invoice.id)
+        .order_by(PaymentComplementREP.installment_number.asc())
+        .all()
+    )
+    already_paid = sum((Decimal(r.amount_paid) for r in existing_reps), Decimal("0.00"))
+    previous_balance = Decimal(invoice.total) - already_paid
+    if previous_balance <= Decimal("0.00"):
+        raise ValueError("La factura PPD ya se encuentra liquidada en su totalidad.")
+
+    amt = Decimal(amount_paid).quantize(Decimal("0.01"))
+    if amt > previous_balance:
+        raise ValueError(f"El monto ({amt}) excede el saldo insoluto de la factura ({previous_balance}).")
+
+    remaining = (previous_balance - amt).quantize(Decimal("0.01"))
+    installment_num = len(existing_reps) + 1
+    next_folio = str((db.query(PaymentComplementREP).count() or 0) + 5001)
+    uuid_sat = str(uuid.uuid4()).upper()
+    issued_at = datetime.utcnow()
+    fecha_str = issued_at.strftime("%Y-%m-%dT%H:%M:%S")
+    sat_cfg = _get_sat_config(db)
+
+    xml_content = f'''<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4"
+  xmlns:pago20="http://www.sat.gob.mx/Pagos20"
+  xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital"
+  Version="4.0" Serie="REP" Folio="{next_folio}" Fecha="{fecha_str}"
+  SubTotal="0" Moneda="XXX" Total="0" TipoDeComprobante="P" Exportacion="01"
+  LugarExpedicion="{escape(sat_cfg.get('expedition_zip', '06600'))}">
+  <cfdi:Emisor Rfc="{escape(sat_cfg.get('emitter_rfc', 'XAXX010101000'))}" Nombre="{escape(sat_cfg.get('emitter_name', 'EMISOR'))}" RegimenFiscal="{escape(sat_cfg.get('emitter_regime', '601'))}" />
+  <cfdi:Receptor Rfc="{escape(client.rfc)}" Nombre="{escape(client.business_name)}" DomicilioFiscalReceptor="{escape(client.postal_code)}" RegimenFiscalReceptor="{escape(client.tax_regime)}" UsoCFDI="CP01" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="84111506" Cantidad="1" ClaveUnidad="ACT" Descripcion="Pago" ValorUnitario="0" Importe="0" ObjetoImp="01" />
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <pago20:Pagos Version="2.0">
+      <pago20:Totales MontoTotalPagos="{amt:.2f}" />
+      <pago20:Pago FechaPago="{fecha_str}" FormaDePagoP="{escape(payment_form)}" MonedaP="MXN" TipoCambioP="1" Monto="{amt:.2f}">
+        <pago20:DoctoRelacionado IdDocumento="{invoice.uuid_sat}" Serie="{invoice.serie}" Folio="{invoice.folio}" MonedaDR="MXN" EquivalenciaDR="1" NumParcialidad="{installment_num}" ImpSaldoAnt="{previous_balance:.2f}" ImpPagado="{amt:.2f}" ImpSaldoInsoluto="{remaining:.2f}" ObjetoImpDR="02" />
+      </pago20:Pago>
+    </pago20:Pagos>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="{uuid_sat}" FechaTimbrado="{fecha_str}" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>'''
+
+    rep = PaymentComplementREP(
+        serie="REP",
+        folio=next_folio,
+        uuid_sat=uuid_sat,
+        invoice_id=invoice.id,
+        client_id=client.id,
+        payment_form=payment_form,
+        installment_number=installment_num,
+        previous_balance=previous_balance,
+        amount_paid=amt,
+        remaining_balance=remaining,
+        xml_content=xml_content,
+        issued_at=issued_at,
+    )
+    db.add(rep)
+    db.commit()
+    db.refresh(rep)
+    return rep

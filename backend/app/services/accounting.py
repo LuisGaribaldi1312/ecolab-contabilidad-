@@ -4,6 +4,7 @@ from typing import Optional, List
 from sqlalchemy.orm import Session
 from ..models import Client, ServiceCharge, LedgerEntry, AlertEvent
 from .notifications import notify_low_credit_balance, notify_overdue_balance
+from .gl_journal import post_journal_entry
 
 
 def _q(val: Decimal) -> Decimal:
@@ -80,6 +81,11 @@ def register_service_charge(
         credit_applied = min(available_credit, total)
 
     balance_due = _q(total - credit_applied)
+    if client.credit_blocked and balance_due > Decimal("0.00"):
+        raise ValueError(
+            f"Crédito bloqueado para {client.commercial_name} ({client.credit_block_reason or 'saldo vencido 45+ días'}). "
+            f"Liquide su adeudo o cubra el total con saldo a favor."
+        )
     if balance_due == Decimal("0.00"):
         status = "paid"
     elif credit_applied > Decimal("0.00"):
@@ -150,6 +156,26 @@ def register_service_charge(
     if credit_applied > Decimal("0.00"):
         _check_and_trigger_low_balance_alert(db, client)
 
+    # Double-entry GL posting (Universal Journal)
+    gl_lines = [
+        ("1050", total, Decimal("0.00"), client.id, f"Cargo cliente {folio}"),
+        ("4010", Decimal("0.00"), sub, client.id, f"Ingreso servicio {folio}"),
+        ("2080", Decimal("0.00"), tax, client.id, f"IVA trasladado {folio}"),
+    ]
+    if credit_applied > Decimal("0.00"):
+        gl_lines.extend([
+            ("2050", credit_applied, Decimal("0.00"), client.id, f"Compensación saldo a favor {folio}"),
+            ("1050", Decimal("0.00"), credit_applied, client.id, f"Aplicación anticipo {folio}"),
+        ])
+    post_journal_entry(
+        db,
+        reference=folio,
+        description=f"Registro de servicio {service_type} ({client.commercial_name})",
+        lines=gl_lines,
+        source_module="FI-AR",
+        entry_date=srv_date,
+    )
+
     db.commit()
     db.refresh(service)
     return service
@@ -193,6 +219,17 @@ def top_up_credit_balance(
         for a in active_alerts:
             a.status = "resolved"
             a.resolved_at = datetime.utcnow()
+
+    post_journal_entry(
+        db,
+        reference=reference,
+        description=f"Anticipo / saldo a favor ({client.commercial_name})",
+        lines=[
+            ("1020", amt, Decimal("0.00"), client.id, f"Depósito bancario {reference}"),
+            ("2050", Decimal("0.00"), amt, client.id, f"Anticipo de cliente {reference}"),
+        ],
+        source_module="FI-AR",
+    )
 
     db.commit()
     db.refresh(client)
@@ -260,6 +297,8 @@ def record_payment(
     )
 
     if client.receivable_balance == Decimal("0.00"):
+        client.credit_blocked = False
+        client.credit_block_reason = None
         overdue_alerts = (
             db.query(AlertEvent)
             .filter(
@@ -272,6 +311,19 @@ def record_payment(
         for a in overdue_alerts:
             a.status = "resolved"
             a.resolved_at = datetime.utcnow()
+
+    gl_pay_lines = [("1020", amt, Decimal("0.00"), client.id, f"Cobro recibido {reference}")]
+    if applied_to_receivable > Decimal("0.00"):
+        gl_pay_lines.append(("1050", Decimal("0.00"), applied_to_receivable, client.id, f"Liquidación CxC {reference}"))
+    if excess_to_credit > Decimal("0.00"):
+        gl_pay_lines.append(("2050", Decimal("0.00"), excess_to_credit, client.id, f"Excedente a saldo a favor {reference}"))
+    post_journal_entry(
+        db,
+        reference=reference,
+        description=f"Pago de cliente ({client.commercial_name})",
+        lines=gl_pay_lines,
+        source_module="FI-AR",
+    )
 
     db.commit()
     db.refresh(client)
@@ -316,6 +368,10 @@ def evaluate_overdue_alerts(db: Session, auto_notify: bool = False) -> List[Aler
         client = db.query(Client).filter(Client.id == client_id).first()
         if not client:
             continue
+
+        if bucket == 45:
+            client.credit_blocked = True
+            client.credit_block_reason = f"Bloqueo automático Dunning: {max_days} días vencidos"
 
         existing = (
             db.query(AlertEvent)

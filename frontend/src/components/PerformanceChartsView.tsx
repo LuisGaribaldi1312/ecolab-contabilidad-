@@ -64,8 +64,28 @@ export const PerformanceChartsView: React.FC<Props> = ({ data }) => {
       <div>
         <h2 className="text-xl font-bold text-slate-900">Dashboard de Gráficas y Rendimientos</h2>
         <p className="text-xs text-slate-500">
-          Indicadores visuales de recuperación, antigüedad de cartera, uso de crédito y efectividad por cliente.
+          Indicadores visuales estilo SAP Fiori: DSO, DBT, antigüedad de cartera, uso de crédito y recuperación por cliente.
         </p>
+      </div>
+
+      {/* DSO & DBT SAP Fiori Metrics */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <span className="text-xs font-medium text-slate-500">DSO (Días Promedio de Cobro)</span>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{kpis.dso_days} días</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <span className="text-xs font-medium text-slate-500">DBT (Días Promedio de Atraso)</span>
+          <p className="mt-1 text-2xl font-bold text-rose-700">{kpis.dbt_days} días</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <span className="text-xs font-medium text-slate-500">Tasa de Cobranza</span>
+          <p className="mt-1 text-2xl font-bold text-emerald-700">{kpis.collection_rate}%</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <span className="text-xs font-medium text-slate-500">Total Servicios Facturados</span>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{mxn(kpis.total_billed_services)}</p>
+        </div>
       </div>
 
       {/* Top 2 Donut Charts */}

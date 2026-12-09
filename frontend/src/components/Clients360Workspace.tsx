@@ -198,6 +198,11 @@ export const Clients360Workspace: React.FC<Props> = ({
                   <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-600">
                     {activeClient.code}
                   </span>
+                  {activeClient.credit_blocked && (
+                    <span className="ml-2 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800">
+                      Crédito Bloqueado (45+ días)
+                    </span>
+                  )}
                   <h3 className="mt-1 text-xl font-bold text-slate-900">{activeClient.commercial_name}</h3>
                   <p className="text-xs text-slate-500">
                     {activeClient.business_name} · RFC: {activeClient.rfc} · CP {activeClient.postal_code}
@@ -261,6 +266,20 @@ export const Clients360Workspace: React.FC<Props> = ({
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" /> Límite Alerta
                 </button>
+                {activeClient.credit_blocked && (
+                  <button
+                    onClick={async () => {
+                      await api.updateClient(activeClient.id, {
+                        credit_blocked: false,
+                        credit_block_reason: null,
+                      });
+                      onRefresh();
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+                  >
+                    Desbloquear Crédito
+                  </button>
+                )}
               </div>
             </div>
 
