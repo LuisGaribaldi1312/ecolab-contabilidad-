@@ -11,9 +11,11 @@ from app.services.accounting import (
     top_up_credit_balance,
     record_payment,
     evaluate_overdue_alerts,
+    register_expense,
+    apply_credit_note,
 )
 from app.services.sat_cfdi import issue_cfdi_invoice, cancel_cfdi_invoice, issue_rep_complement
-from app.services.gl_journal import get_trial_balance, get_income_statement
+from app.services.gl_journal import get_trial_balance, get_income_statement, get_balance_sheet, get_tax_and_cashflow
 
 
 @pytest.fixture
@@ -153,3 +155,30 @@ def test_sap_fi_gl_trial_balance_and_45d_block_and_rep(db):
     assert rep.installment_number == 1
     assert rep.remaining_balance == Decimal("6600.00")
     assert "pago20:Pagos" in rep.xml_content
+
+
+def test_balance_sheet_expenses_credit_note_and_iva(db):
+    client = _make_client(db, credit_balance=Decimal("0.00"))
+    register_service_charge(db, client, "Servicio", "Control integral", Decimal("10000.00"))
+    record_payment(db, client, Decimal("11600.00"), "SPEI-1", "Pago total")
+
+    # Register operating expense: 2000 + 320 IVA = 2320 paid from Bancos
+    exp = register_expense(db, "Proveedor Químicos", "Costos", "Insumos", Decimal("2000.00"))
+    assert exp.total_amount == Decimal("2320.00")
+
+    bs = get_balance_sheet(db)
+    assert bs["equation_balanced"] is True
+    assert bs["net_income"] == 8000.0
+
+    tax = get_tax_and_cashflow(db)
+    assert tax["iva_trasladado_cobrado"] == 1600.0
+    assert tax["iva_acreditable"] == 320.0
+    assert tax["iva_neto_sat"] == 1280.0
+    assert tax["net_cash_balance"] == 9280.0
+
+    # Credit note on new receivable
+    register_service_charge(db, client, "Servicio 2", "Extra", Decimal("1000.00"))
+    apply_credit_note(db, client, Decimal("580.00"), "Descuento")
+    db.refresh(client)
+    assert client.receivable_balance == Decimal("580.00")
+    assert get_balance_sheet(db)["equation_balanced"] is True

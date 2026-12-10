@@ -201,6 +201,42 @@ export interface FinancialReports {
     net_income: number;
     net_margin_pct: number;
   };
+  balance_sheet: {
+    assets: Array<{ code: string; name: string; ending_balance: number }>;
+    liabilities: Array<{ code: string; name: string; ending_balance: number }>;
+    equity: Array<{ code: string; name: string; ending_balance: number }>;
+    net_income: number;
+    total_assets: number;
+    total_liabilities: number;
+    total_equity: number;
+    liabilities_plus_equity: number;
+    equation_balanced: boolean;
+  };
+  tax_and_cashflow: {
+    cash_inflows: number;
+    cash_outflows: number;
+    net_cash_balance: number;
+    iva_trasladado_cobrado: number;
+    iva_trasladado_por_cobrar: number;
+    iva_acreditable: number;
+    iva_neto_sat: number;
+  };
+}
+
+export interface ExpenseRecord {
+  id: number;
+  folio: string;
+  supplier_name: string;
+  supplier_rfc: string | null;
+  category: string;
+  account_code: string;
+  description: string;
+  expense_date: string;
+  subtotal: number;
+  tax_amount: number;
+  total_amount: number;
+  payment_status: string;
+  created_at: string;
 }
 
 export interface PaymentComplementREP {
@@ -278,6 +314,13 @@ export const api = {
   createGLAccount: (data: Record<string, unknown>) =>
     request<GLAccount>('/api/accounting/accounts', { method: 'POST', body: JSON.stringify(data) }),
   getJournalEntries: () => request<JournalEntry[]>('/api/accounting/journal'),
+  createManualJournal: (data: Record<string, unknown>) =>
+    request<JournalEntry>('/api/accounting/journal', { method: 'POST', body: JSON.stringify(data) }),
+  getExpenses: () => request<ExpenseRecord[]>('/api/accounting/expenses'),
+  createExpense: (data: Record<string, unknown>) =>
+    request<ExpenseRecord>('/api/accounting/expenses', { method: 'POST', body: JSON.stringify(data) }),
+  applyCreditNote: (clientId: number, data: { amount: number; reason: string }) =>
+    request<Client>(`/api/clients/${clientId}/credit-note`, { method: 'POST', body: JSON.stringify(data) }),
   getFinancialReports: () => request<FinancialReports>('/api/accounting/reports'),
   getREPs: () => request<PaymentComplementREP[]>('/api/invoices/rep/all'),
   issueREP: (invoiceId: number, data: { amount_paid: number; payment_form: string }) =>

@@ -16,10 +16,16 @@ def _get_or_create_account(db: Session, code: str) -> GLAccount:
     defaults = {
         "1020": ("Bancos Nacionales", "Activo", "debit", "102.01"),
         "1050": ("Clientes Nacionales (Cuentas por Cobrar)", "Activo", "debit", "105.01"),
+        "1180": ("IVA Acreditable Pagado", "Activo", "debit", "118.01"),
+        "2010": ("Proveedores Nacionales (Cuentas por Pagar)", "Pasivo", "credit", "201.01"),
         "2050": ("Anticipos de Clientes (Saldos a Favor)", "Pasivo", "credit", "206.01"),
         "2080": ("IVA Trasladado no Cobrado", "Pasivo", "credit", "209.01"),
         "2081": ("IVA Trasladado Cobrado", "Pasivo", "credit", "208.01"),
+        "3010": ("Capital Social", "Capital", "credit", "301.01"),
         "4010": ("Ingresos por Servicios", "Ingresos", "credit", "401.01"),
+        "4020": ("Devoluciones y Descuentos sobre Ventas", "Ingresos", "debit", "402.01"),
+        "5010": ("Costo de Insumos y Operación", "Costos", "debit", "501.01"),
+        "6010": ("Gastos de Administración", "Gastos", "debit", "601.01"),
     }
     name, acc_type, norm, sat_code = defaults.get(code, (f"Cuenta {code}", "Activo", "debit", None))
     acc = GLAccount(code=code, name=name, account_type=acc_type, normal_balance=norm, sat_grouping_code=sat_code)
@@ -123,7 +129,12 @@ def get_trial_balance(db: Session) -> dict:
 
 def get_income_statement(db: Session) -> dict:
     tb = get_trial_balance(db)["rows"]
-    revenues = sum(Decimal(str(r["ending_balance"])) for r in tb if r["account_type"] == "Ingresos")
+    revenues = Decimal("0.00")
+    for r in tb:
+        if r["account_type"] == "Ingresos":
+            bal = Decimal(str(r["ending_balance"]))
+            revenues += -bal if r["normal_balance"] == "debit" else bal
+
     costs = sum(Decimal(str(r["ending_balance"])) for r in tb if r["account_type"] == "Costos")
     expenses = sum(Decimal(str(r["ending_balance"])) for r in tb if r["account_type"] == "Gastos")
 
@@ -138,4 +149,52 @@ def get_income_statement(db: Session) -> dict:
         "operating_expenses": float(_q(expenses)),
         "net_income": float(net_income),
         "net_margin_pct": margin_pct,
+    }
+
+
+def get_balance_sheet(db: Session) -> dict:
+    tb = get_trial_balance(db)["rows"]
+    inc = get_income_statement(db)
+
+    assets = [r for r in tb if r["account_type"] == "Activo"]
+    liabilities = [r for r in tb if r["account_type"] == "Pasivo"]
+    equity = [r for r in tb if r["account_type"] == "Capital"]
+
+    total_assets = _q(sum((Decimal(str(r["ending_balance"])) for r in assets), Decimal("0.00")))
+    total_liabilities = _q(sum((Decimal(str(r["ending_balance"])) for r in liabilities), Decimal("0.00")))
+    net_income = _q(Decimal(str(inc["net_income"])))
+    total_equity_accounts = _q(sum((Decimal(str(r["ending_balance"])) for r in equity), Decimal("0.00")))
+    total_equity = _q(total_equity_accounts + net_income)
+    liabilities_plus_equity = _q(total_liabilities + total_equity)
+
+    return {
+        "assets": assets,
+        "liabilities": liabilities,
+        "equity": equity,
+        "net_income": float(net_income),
+        "total_assets": float(total_assets),
+        "total_liabilities": float(total_liabilities),
+        "total_equity": float(total_equity),
+        "liabilities_plus_equity": float(liabilities_plus_equity),
+        "equation_balanced": total_assets == liabilities_plus_equity,
+    }
+
+
+def get_tax_and_cashflow(db: Session) -> dict:
+    tb = {r["code"]: r for r in get_trial_balance(db)["rows"]}
+
+    bank_row = tb.get("1020", {"debit": 0.0, "credit": 0.0, "ending_balance": 0.0})
+    iva_cobrado = Decimal(str(tb.get("2081", {}).get("ending_balance", 0.0)))
+    iva_por_cobrar = Decimal(str(tb.get("2080", {}).get("ending_balance", 0.0)))
+    iva_acreditable = Decimal(str(tb.get("1180", {}).get("ending_balance", 0.0)))
+    iva_neto = _q(iva_cobrado - iva_acreditable)
+
+    return {
+        "cash_inflows": float(_q(Decimal(str(bank_row["debit"])))),
+        "cash_outflows": float(_q(Decimal(str(bank_row["credit"])))),
+        "net_cash_balance": float(_q(Decimal(str(bank_row["ending_balance"])))),
+        "iva_trasladado_cobrado": float(_q(iva_cobrado)),
+        "iva_trasladado_por_cobrar": float(_q(iva_por_cobrar)),
+        "iva_acreditable": float(_q(iva_acreditable)),
+        "iva_neto_sat": float(iva_neto),
     }

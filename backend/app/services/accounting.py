@@ -2,7 +2,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional, List
 from sqlalchemy.orm import Session
-from ..models import Client, ServiceCharge, LedgerEntry, AlertEvent
+from ..models import Client, ServiceCharge, LedgerEntry, AlertEvent, ExpenseRecord
 from .notifications import notify_low_credit_balance, notify_overdue_balance
 from .gl_journal import post_journal_entry
 
@@ -163,10 +163,16 @@ def register_service_charge(
         ("2080", Decimal("0.00"), tax, client.id, f"IVA trasladado {folio}"),
     ]
     if credit_applied > Decimal("0.00"):
+        iva_collected = _q(credit_applied * (tax / total)) if total > Decimal("0.00") else Decimal("0.00")
         gl_lines.extend([
             ("2050", credit_applied, Decimal("0.00"), client.id, f"Compensación saldo a favor {folio}"),
             ("1050", Decimal("0.00"), credit_applied, client.id, f"Aplicación anticipo {folio}"),
         ])
+        if iva_collected > Decimal("0.00"):
+            gl_lines.extend([
+                ("2080", iva_collected, Decimal("0.00"), client.id, f"Reclasificación IVA cobrado {folio}"),
+                ("2081", Decimal("0.00"), iva_collected, client.id, f"IVA trasladado efectivamente cobrado {folio}"),
+            ])
     post_journal_entry(
         db,
         reference=folio,
@@ -315,6 +321,12 @@ def record_payment(
     gl_pay_lines = [("1020", amt, Decimal("0.00"), client.id, f"Cobro recibido {reference}")]
     if applied_to_receivable > Decimal("0.00"):
         gl_pay_lines.append(("1050", Decimal("0.00"), applied_to_receivable, client.id, f"Liquidación CxC {reference}"))
+        iva_paid = _q(applied_to_receivable - (applied_to_receivable / Decimal("1.16")))
+        if iva_paid > Decimal("0.00"):
+            gl_pay_lines.extend([
+                ("2080", iva_paid, Decimal("0.00"), client.id, f"Reclasificación IVA cobrado {reference}"),
+                ("2081", Decimal("0.00"), iva_paid, client.id, f"IVA trasladado cobrado {reference}"),
+            ])
     if excess_to_credit > Decimal("0.00"):
         gl_pay_lines.append(("2050", Decimal("0.00"), excess_to_credit, client.id, f"Excedente a saldo a favor {reference}"))
     post_journal_entry(
@@ -410,3 +422,129 @@ def evaluate_overdue_alerts(db: Session, auto_notify: bool = False) -> List[Aler
 
     db.commit()
     return created_or_updated
+
+
+def register_expense(
+    db: Session,
+    supplier_name: str,
+    category: str,
+    description: str,
+    subtotal: Decimal,
+    tax_rate: Decimal = Decimal("0.16"),
+    payment_status: str = "paid",
+    supplier_rfc: Optional[str] = None,
+    expense_date: Optional[date] = None,
+) -> ExpenseRecord:
+    exp_date = expense_date or date.today()
+    sub = _q(subtotal)
+    tax = _q(sub * Decimal(tax_rate))
+    total = _q(sub + tax)
+    account_code = "5010" if category == "Costos" else "6010"
+    credit_acc = "1020" if payment_status == "paid" else "2010"
+
+    count = (db.query(ExpenseRecord).count() or 0) + 1
+    folio = f"GAS-{exp_date.year}-{count:04d}"
+
+    exp = ExpenseRecord(
+        folio=folio,
+        supplier_name=supplier_name,
+        supplier_rfc=supplier_rfc.upper() if supplier_rfc else None,
+        category=category,
+        account_code=account_code,
+        description=description,
+        expense_date=exp_date,
+        subtotal=sub,
+        tax_amount=tax,
+        total_amount=total,
+        payment_status=payment_status,
+    )
+    db.add(exp)
+    db.flush()
+
+    lines = [
+        (account_code, sub, Decimal("0.00"), None, f"{category} {folio} - {supplier_name}"),
+    ]
+    if tax > Decimal("0.00"):
+        lines.append(("1180", tax, Decimal("0.00"), None, f"IVA acreditable {folio}"))
+    lines.append((credit_acc, Decimal("0.00"), total, None, f"Pago/CxP {folio} - {supplier_name}"))
+
+    post_journal_entry(
+        db,
+        reference=folio,
+        description=f"Registro de {category.lower()}: {description} ({supplier_name})",
+        lines=lines,
+        source_module="FI-AP",
+        entry_date=exp_date,
+    )
+
+    db.commit()
+    db.refresh(exp)
+    return exp
+
+
+def apply_credit_note(
+    db: Session,
+    client: Client,
+    amount: Decimal,
+    reason: str,
+) -> Client:
+    amt = _q(amount)
+    if Decimal(client.receivable_balance) <= Decimal("0.00"):
+        raise ValueError("El cliente no tiene saldo por cobrar para aplicar nota de crédito.")
+    applied = min(amt, _q(client.receivable_balance))
+
+    # Reduce unpaid services FIFO
+    remaining = applied
+    services = (
+        db.query(ServiceCharge)
+        .filter(ServiceCharge.client_id == client.id, ServiceCharge.balance_due > 0)
+        .order_by(ServiceCharge.due_date.asc(), ServiceCharge.id.asc())
+        .all()
+    )
+    for srv in services:
+        if remaining <= Decimal("0.00"):
+            break
+        due = _q(srv.balance_due)
+        deduct = min(remaining, due)
+        srv.amount_paid = _q(Decimal(srv.amount_paid) + deduct)
+        srv.balance_due = _q(due - deduct)
+        srv.status = "paid" if srv.balance_due == Decimal("0.00") else "partial"
+        remaining = _q(remaining - deduct)
+
+    client.receivable_balance = _q(Decimal(client.receivable_balance) - applied)
+    if client.receivable_balance == Decimal("0.00"):
+        client.credit_blocked = False
+        client.credit_block_reason = None
+
+    ref = f"NC-{date.today().year}-{(db.query(LedgerEntry).count() or 0) + 1:04d}"
+    db.add(
+        LedgerEntry(
+            client_id=client.id,
+            entry_type="credit_note",
+            reference=ref,
+            description=f"Nota de crédito: {reason}",
+            debit=Decimal("0.00"),
+            credit=applied,
+            credit_balance_delta=Decimal("0.00"),
+            running_receivable=client.receivable_balance,
+            running_credit_balance=client.credit_balance,
+        )
+    )
+
+    sub = _q(applied / Decimal("1.16"))
+    tax = _q(applied - sub)
+    post_journal_entry(
+        db,
+        reference=ref,
+        description=f"Nota de crédito a cliente ({client.commercial_name}): {reason}",
+        lines=[
+            ("4020", sub, Decimal("0.00"), client.id, f"Descuento/Bonificación {ref}"),
+            ("2080", tax, Decimal("0.00"), client.id, f"Cancelación IVA por cobrar {ref}"),
+            ("1050", Decimal("0.00"), applied, client.id, f"Disminución CxC {ref}"),
+        ],
+        source_module="FI-AR",
+    )
+
+    db.commit()
+    db.refresh(client)
+    return client

@@ -10,9 +10,10 @@ from ..schemas import (
     ClientOut,
     CreditTopUpRequest,
     PaymentRequest,
+    CreditNoteCreate,
     LedgerEntryOut,
 )
-from ..services.accounting import top_up_credit_balance, record_payment
+from ..services.accounting import top_up_credit_balance, record_payment, apply_credit_note
 
 router = APIRouter(prefix="/api/clients", tags=["Clientes y Saldos"])
 
@@ -108,6 +109,17 @@ def register_client_payment(client_id: int, payload: PaymentRequest, db: Session
         description=payload.description,
         service_id=payload.service_id,
     )
+
+
+@router.post("/{client_id}/credit-note", response_model=ClientOut)
+def create_credit_note(client_id: int, payload: CreditNoteCreate, db: Session = Depends(get_db)):
+    client = db.query(Client).filter(Client.id == client_id).first()
+    if not client:
+        raise HTTPException(status_code=404, detail="Cliente no encontrado.")
+    try:
+        return apply_credit_note(db, client, payload.amount, payload.reason)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get("/{client_id}/ledger", response_model=List[LedgerEntryOut])

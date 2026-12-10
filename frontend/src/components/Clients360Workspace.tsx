@@ -34,7 +34,7 @@ export const Clients360Workspace: React.FC<Props> = ({
   const [query, setQuery] = useState('');
   const [subTab, setSubTab] = useState<'services' | 'invoices' | 'ledger'>('services');
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
-  const [modal, setModal] = useState<'new_client' | 'topup' | 'payment' | 'threshold' | null>(null);
+  const [modal, setModal] = useState<'new_client' | 'topup' | 'payment' | 'credit_note' | 'threshold' | null>(null);
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [thresholdInput, setThresholdInput] = useState('');
@@ -101,6 +101,11 @@ export const Clients360Workspace: React.FC<Props> = ({
           amount: Number(amount),
           reference: reference || 'PAGO-SPEI',
           description: 'Abono a cuenta por cobrar',
+        });
+      } else if (modal === 'credit_note' && activeClient) {
+        await api.applyCreditNote(activeClient.id, {
+          amount: Number(amount),
+          reason: reference || 'Bonificación comercial',
         });
       } else if (modal === 'threshold' && activeClient) {
         await api.updateClient(activeClient.id, {
@@ -252,6 +257,12 @@ export const Clients360Workspace: React.FC<Props> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                 >
                   <CreditCard className="h-3.5 w-3.5" /> Registrar Pago
+                </button>
+                <button
+                  onClick={() => setModal('credit_note')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Nota de Crédito
                 </button>
                 <button
                   onClick={() => onOpenNewInvoice(activeClient.id)}
@@ -424,6 +435,7 @@ export const Clients360Workspace: React.FC<Props> = ({
                 {modal === 'new_client' && 'Nuevo Cliente'}
                 {modal === 'topup' && 'Recargar Saldo a Favor'}
                 {modal === 'payment' && 'Registrar Pago'}
+                {modal === 'credit_note' && 'Aplicar Nota de Crédito'}
                 {modal === 'threshold' && 'Configurar Límite de Alerta'}
               </h3>
               <button onClick={() => setModal(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">

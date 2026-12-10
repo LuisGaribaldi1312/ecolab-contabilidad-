@@ -269,3 +269,51 @@ class PaymentComplementOut(BaseModel):
     amount_paid: Money
     remaining_balance: Money
     issued_at: datetime
+
+
+class ExpenseCreate(BaseModel):
+    supplier_name: str = Field(..., min_length=2, max_length=200)
+    supplier_rfc: Optional[str] = Field(default=None, max_length=13)
+    category: str = Field(default="Gastos", pattern="^(Costos|Gastos)$")
+    description: str = Field(..., min_length=2, max_length=300)
+    expense_date: Optional[date] = None
+    subtotal: Decimal = Field(..., gt=0)
+    tax_rate: Decimal = Field(default=Decimal("0.16"), ge=0, le=1)
+    payment_status: str = Field(default="paid", pattern="^(paid|credit)$")
+
+
+class ExpenseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    folio: str
+    supplier_name: str
+    supplier_rfc: Optional[str]
+    category: str
+    account_code: str
+    description: str
+    expense_date: date
+    subtotal: Money
+    tax_amount: Money
+    total_amount: Money
+    payment_status: str
+    created_at: datetime
+
+
+class ManualJournalLineIn(BaseModel):
+    account_code: str
+    debit: Decimal = Field(default=Decimal("0.00"), ge=0)
+    credit: Decimal = Field(default=Decimal("0.00"), ge=0)
+    memo: Optional[str] = None
+
+
+class ManualJournalCreate(BaseModel):
+    reference: str = Field(..., min_length=1, max_length=80)
+    description: str = Field(..., min_length=2, max_length=300)
+    entry_date: Optional[date] = None
+    lines: List[ManualJournalLineIn] = Field(..., min_length=2)
+
+
+class CreditNoteCreate(BaseModel):
+    amount: Decimal = Field(..., gt=0)
+    reason: str = Field(default="Bonificación o descuento comercial")

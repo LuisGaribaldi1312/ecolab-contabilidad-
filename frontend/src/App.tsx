@@ -22,6 +22,7 @@ import {
   JournalEntry,
   FinancialReports,
   PaymentComplementREP,
+  ExpenseRecord,
 } from './api';
 import { HomeWorkspace } from './components/HomeWorkspace';
 import { PerformanceChartsView } from './components/PerformanceChartsView';
@@ -48,11 +49,12 @@ export function App() {
   const [integrations, setIntegrations] = useState<IntegrationConfig[]>([]);
   const [accounts, setAccounts] = useState<GLAccount[]>([]);
   const [journal, setJournal] = useState<JournalEntry[]>([]);
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [reports, setReports] = useState<FinancialReports | null>(null);
 
   const loadAll = useCallback(async () => {
     try {
-      const [d, c, s, i, r, a, n, cfg, acc, j, repData] = await Promise.all([
+      const [d, c, s, i, r, a, n, cfg, acc, j, exp, repData] = await Promise.all([
         api.getDashboard(),
         api.getClients(),
         api.getServices(),
@@ -63,6 +65,7 @@ export function App() {
         api.getIntegrations(),
         api.getGLAccounts(),
         api.getJournalEntries(),
+        api.getExpenses(),
         api.getFinancialReports(),
       ]);
       setDashboard(d);
@@ -75,6 +78,7 @@ export function App() {
       setIntegrations(cfg);
       setAccounts(acc);
       setJournal(j);
+      setExpenses(exp);
       setReports(repData);
     } catch (err) {
       console.error('Error cargando datos:', err);
@@ -206,6 +210,7 @@ export function App() {
             reports={reports}
             accounts={accounts}
             journal={journal}
+            expenses={expenses}
             onRefresh={loadAll}
           />
         )}

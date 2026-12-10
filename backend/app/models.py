@@ -235,3 +235,22 @@ class PaymentComplementREP(Base):
 
     invoice = relationship("InvoiceCFDI")
     client = relationship("Client")
+
+
+class ExpenseRecord(Base):
+    __tablename__ = "expense_records"
+
+    id = Column(Integer, primary_key=True, index=True)
+    folio = Column(String(40), unique=True, nullable=False, index=True)
+    supplier_name = Column(String(200), nullable=False)
+    supplier_rfc = Column(String(13), nullable=True)
+    category = Column(String(30), nullable=False, default="Gastos")  # Costos (5010) | Gastos (6010)
+    account_code = Column(String(20), nullable=False, default="6010")
+    description = Column(String(300), nullable=False)
+    expense_date = Column(Date, nullable=False, default=date.today)
+
+    subtotal = Column(Numeric(14, 2), nullable=False)
+    tax_amount = Column(Numeric(14, 2), nullable=False)
+    total_amount = Column(Numeric(14, 2), nullable=False)
+    payment_status = Column(String(20), nullable=False, default="paid")  # paid (1020 Bancos) | credit (2010 Proveedores)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
